@@ -1,95 +1,227 @@
-# AI Project Room
+# AI Paneldesk
 
-A local multi-agent project workspace where ChatGPT, Gemini, Grok and Mistral work on real projects together — a task board on the left, documents and a live Figma canvas in the center, agent chat on the right, and a human review gate before anything is marked done.
+Four AI panelists at one desk: ChatGPT, Gemini, Claude, and Grok work in
+parallel through their own subscription CLIs, review each other's output,
+and wait for your approval.
 
-- Agents run through their logged-in subscription CLIs (Codex, Antigravity, Grok Build, Vibe). No API keys.
-- Design tasks edit the Figma canvas directly through OAuth-authorized Figma MCP; the embedded canvas syncs live.
-- Broadcast messages run all enabled agents in parallel, each seeing only the conversation snapshot from before its own reply.
-- Per-agent usage lookup and on/off toggles; shared rules in `rules.md` govern how agents talk and report.
-- Local-only: binds to 127.0.0.1, no tunnel, no automatic conversation.
+[한국어 README](README.ko.md)
 
----
+AI Paneldesk is a local-only workspace for running projects with multiple
+AI models. Task board on the left, documents and Figma design in the
+center, agent chat on the right. The server runs only on your computer
+(127.0.0.1:8340) — no external access, no tunnels. There is no automatic
+chatter: agents work only when you press Run on a task card or mention
+them in chat.
 
-# AI 프로젝트 룸
+The four agents use no API keys. Each one calls the subscription CLI you
+are already logged into.
 
-사업 프로젝트를 AI 모델들과 함께 진행하는 로컬 전용 워크스페이스입니다.
-왼쪽 작업 보드, 가운데 문서·디자인(Figma) 산출물, 오른쪽 에이전트 대화로 구성됩니다.
-서버는 이 컴퓨터 안에서만 실행되고(127.0.0.1:8340), 외부 접속이나 터널은 없습니다.
-자동 대화는 없으며, 작업 카드의 실행 버튼이나 대화 멘션으로 지시할 때만 AI가 일합니다.
+| Agent | CLI | Default role |
+| --- | --- | --- |
+| ChatGPT | Codex CLI (`codex`) | Supervisor · Design |
+| Gemini | Antigravity CLI (`agy`) | Research · Writer |
+| Claude | Claude Code CLI (`claude`) | Independent review |
+| Grok | Grok Build CLI (`grok`) | Real-time info · Review |
 
-## 설치와 실행 (Windows)
+Roles can be changed anytime in the room. Claude Code requires a paid
+Claude plan (Pro or above). You don't need all four — switch off the
+agents you don't have.
 
-1. zip을 바탕화면이나 문서 폴더처럼 쓰기 가능한 위치에 풉니다. 폴더 전체를 그대로 두세요.
-2. `3-AI-상태확인.bat`을 실행해 ChatGPT(Codex), Gemini(agy), Mistral(vibe), Grok(grok) 설치·로그인과
-   Codex-Figma 연결 상태를 확인합니다.
-3. Figma가 미연결로 나오면 아래 "Figma 연결" 순서를 먼저 진행합니다.
-4. `1-프로젝트룸-실행.bat`을 실행하면 브라우저가 열립니다. 주소는 http://127.0.0.1:8340 입니다.
-   사용하는 동안 실행 창을 닫지 마세요.
-5. 종료는 `2-프로젝트룸-종료.bat`, Windows 로그인 시 자동 시작은 `5-자동실행-켜기.bat`,
-   해제는 `6-자동실행-끄기.bat`입니다.
+The UI supports Korean and English. It follows your browser language by
+default, and the EN / 한국어 button in the header switches anytime.
 
-배포 zip에는 Node.js가 동봉되어 있습니다. 저장소에서 직접 실행하려면 Node.js 18 이상이 필요합니다 (`node server.mjs`).
+## Getting started (Windows)
 
-## AI CLI 로그인 확인
+All registration and settings happen with buttons inside the app. The only
+file you run is the one that starts the server the first time.
 
-이 프로그램은 API 키를 쓰지 않고, 이미 로그인된 구독 CLI를 호출합니다.
+1. Unzip the package into a writable location such as Desktop or
+   Documents, and keep the folder as is. Node.js is bundled — nothing
+   else to install.
+2. Run `1-start-paneldesk.bat`. Your browser opens at
+   http://127.0.0.1:8340. Keep the launcher window open while using it.
+   If the server is already running, it just opens the browser.
+3. On the home screen, click each AI button under **CLI connect**
+   (ChatGPT · Gemini · Grok · Claude).
+   - If the CLI is not installed, an install window opens, runs the
+     official installer, and continues to login in the same window.
+   - If it is already installed, the login window opens directly.
+   - Sign in with your own account in the browser. One button registers
+     each AI.
+4. Install, version, login, and Figma registration status are under the
+   ☰ menu → **AI status**.
+5. For design work, connect Figma per agent as described below.
+6. Restart and shutdown live in the ☰ menu. "Enable Windows autostart"
+   in the same menu starts the server at Windows login.
 
-- ChatGPT: Codex CLI. 터미널에서 `codex login status`로 확인합니다.
-- Gemini: Antigravity CLI(`agy`). 터미널에서 `agy login --status`로 확인합니다.
-- Mistral: Vibe CLI(`vibe`).
-- Grok: Grok Build CLI(`grok`). 무료 요금제 계정 로그인으로 씁니다.
-  없으면 `7-Grok-설치-로그인.bat`을 실행해 설치와 브라우저 로그인을 마칩니다.
-- Gemini와 Grok에게도 디자인 작업을 맡기려면 `8-Figma-추가연결.bat`을 한 번 실행해
-  두 CLI에도 Figma MCP를 연결합니다. (ChatGPT는 `4-Figma-연결하기.bat`)
+Never type passwords, verification codes, API keys, or tokens into chat
+or files. All logins happen in the browser windows the official CLIs open.
 
-로그인이 안 되어 있으면 각 CLI의 로그인 명령을 터미널에서 직접 실행해 브라우저 승인까지
-마친 뒤, `3-AI-상태확인.bat`으로 다시 확인하세요.
-비밀번호, 인증코드, API 키, 토큰을 채팅이나 파일에 입력하지 마세요.
+## Connecting Figma (once per agent)
 
-## Figma 연결 (중요: 한 번 더 연결해야 합니다)
+A Figma connection made in the ChatGPT web/app cannot be reused by local
+programs. For agents to edit a Figma canvas from AI Paneldesk, each CLI
+on this computer needs its own Figma MCP connection, once.
 
-ChatGPT 웹/앱에 연결된 Figma는 로컬 프로그램이 가져올 수 없습니다.
-이 프로젝트 룸에서 ChatGPT가 Figma 캔버스를 직접 수정하려면,
-이 컴퓨터의 **Codex에도 Figma MCP를 한 번 더 연결**해야 합니다.
+1. Open a project, go to the Design tab, and click the **Figma connect**
+   chip for each agent. Registration happens and the auth window opens
+   right away.
+2. Approve access in the window that opens.
+   - ChatGPT: a browser approval page opens.
+   - Gemini: in the window, `/mcp` → figma → Authenticate
+   - Grok: in the window, `/mcps` → select figma → press `i`
+   - Claude: in the window, `/mcp` → figma → sign in
+3. The chip turns to "Connected" when done. Clicking a registered chip
+   again reopens only the auth window. Status can be cached for up to a
+   minute; refresh after a short wait if it doesn't change.
 
-1. `4-Figma-연결하기.bat`을 실행합니다.
-   내부적으로 `codex mcp add figma --url https://mcp.figma.com/mcp` 명령이 실행됩니다.
-2. 브라우저가 열리고 Figma 로그인/승인(OAuth) 화면이 나옵니다. 직접 승인해 주세요.
-3. 연결이 끝나면 bat이 `codex mcp list` 결과를 보여줍니다. 목록에 figma가 보이면 완료입니다.
-4. 프로젝트 룸 디자인 탭 상단에 "Codex-Figma MCP 연결됨"이 표시되는지 확인합니다.
-   (상태는 최대 1분 캐시되므로, 바로 안 바뀌면 잠시 뒤 새로고침하세요.)
+To reconnect from scratch, remove the figma MCP in that CLI first
+(e.g. `codex mcp remove figma`, `claude mcp remove figma`), then click
+the chip again.
 
-연결을 다시 하려면 터미널에서 `codex mcp remove figma`를 실행한 뒤
-`4-Figma-연결하기.bat`을 다시 실행하세요.
+## How to use
 
-## 사용법
+### Home and projects
 
-- **프로젝트**: 왼쪽 위에서 프로젝트를 바꾸거나 새로 만듭니다.
-  프로젝트마다 `data/projects/<이름>/` 폴더가 생기고 brief.md, docs/, design/,
-  research/, reviews/, decisions.md가 들어갑니다.
-- **작업 보드**: 작업을 추가하고 담당·검수자를 지정합니다. 실행 버튼을 누르면 담당
-  에이전트가 프로젝트 폴더에서 작업하고, 끝나면 검수 상태로 넘어갑니다.
-  검수 승인/수정 요청 결과는 decisions.md에 자동 기록됩니다.
-- **디자인 탭**: Figma 파일 링크(https://www.figma.com/design/...)를 붙여넣고
-  '연결'을 누르면 가운데에 캔버스가 라이브로 보입니다. 디자인 작업을 실행하면
-  담당 에이전트(ChatGPT·Gemini·Grok)가 Figma MCP 도구로 캔버스를 직접 수정하고,
-  임베드된 캔버스가 새로고침 없이 실시간으로 동기화됩니다. 임베드가 비어 보이면 Figma 파일 공유 권한
-  (링크 있는 사용자 보기)을 확인하세요.
-- **문서 탭**: 프로젝트 폴더의 마크다운 문서를 편집·미리보기·저장합니다.
-- **대화**: `@ChatGPT`, `@Gemini`, `@Grok`, `@Mistral` 멘션으로 일을 맡깁니다.
-  멘션 없는 메시지는 켜진 에이전트 전원에게 방송되어 동시에 응답합니다.
-  에이전트 카드를 누르면 남은 사용량 조회와 켜고 끄기가 됩니다.
+- The app opens on the home screen. Project cards show the last message,
+  progress, and how many tasks await review. Click to enter; rename and
+  delete are on the card.
+- Create projects, edit your name, and edit global rules from home.
+- The **CLI connect** buttons register each AI: install + login for a
+  missing CLI, login window for an installed one.
+- Refreshing inside a project stays in that project. Click the logo to
+  go home.
 
-## 데이터와 업데이트
+### Task board
 
-작업, 대화, 프로젝트 파일은 모두 `data/` 폴더에 저장됩니다.
-업데이트할 때는 실행 중인 서버를 종료한 뒤, 새 패키지의 파일 중 `data/` 폴더만
-빼고 덮어쓰면 기록이 지워지지 않습니다. `data/` 폴더를 지우면 모든 기록이 사라집니다.
+- Add a task and assign an owner and a reviewer. Status flows
+  To do → In progress → Review → Done.
+- Pressing Run makes the owner agent actually work in the project
+  folder. If the owner is busy, the task queues and starts automatically
+  when free. Running or queued tasks cannot be run twice.
+- When finished, the task moves to Review and the reviewer checks it
+  automatically. If the reviewer is busy or off, it retries later.
+- Click a card to flip it and see the result and review summary.
+  **Approve** completes it; **Request changes** with a note re-runs the
+  owner. Both are logged in Decisions automatically.
+- Duplicate, delete, and manual status changes are supported. Changing
+  the status of, or approving, a queued task removes it from the queue.
 
-## 문제 해결
+### Chat and mentions
 
-- 페이지가 안 열리면: 실행 창이 켜져 있는지, 주소가 http://127.0.0.1:8340 인지 확인하세요.
-- 8340 포트 사용 중 오류: 그 포트를 쓰는 다른 프로그램을 종료한 뒤 다시 실행하세요.
-- 에이전트 실행 실패: `3-AI-상태확인.bat`으로 설치·로그인을 먼저 확인하세요.
-- 디자인 작업에서 Figma를 못 고친다고 하면: `4-Figma-연결하기.bat`으로
-  Codex-Figma 연결을 마쳤는지, 디자인 탭에 Figma 파일 링크를 연결했는지 확인하세요.
+- A message with no mention broadcasts to every enabled agent. They
+  answer simultaneously, each seeing only the history before its own
+  reply.
+- `@ChatGPT`, `@Gemini`, `@Claude`, `@Grok` address one agent.
+  `@모두` (everyone) also broadcasts. Mentions inside code blocks or
+  quotes are treated as examples and not executed.
+- `@Rule` means "edit the project rules (rules.md)"; `@Global` means
+  "edit the global rules". Always mention exactly one agent with them,
+  e.g. `@Gemini @Rule add a no-casual-speech rule`.
+
+### Docs tab
+
+- A WYSIWYG editor for the project's Markdown documents, with a
+  "View source" toggle for raw Markdown.
+- Autosaves when you stop typing (Ctrl+S also saves). When an agent
+  edits a document, the screen updates and highlights the change; if you
+  are editing, a reload banner appears instead.
+- Create, rename, and delete documents. Deleted documents go to Trash.
+- Documents that could be damaged by conversion (images, nested lists)
+  open read-only in the editor with a pointer to source view.
+
+### Design tab
+
+- Paste a Figma file link (https://www.figma.com/design/...) and connect
+  to see the canvas live in the center. "Open in Figma" opens a new tab.
+- Running a design task makes the owner agent edit the canvas directly
+  through Figma MCP tools. Give design work to one agent at a time to
+  avoid edit conflicts.
+- If the embed looks empty, check the Figma file's sharing permission
+  (anyone with the link can view).
+
+### Rules and records
+
+- The Rules tab edits the project rules (rules.md) with autosave. Global
+  rules are edited on the home screen and take top priority in every
+  project.
+- The Records tab holds Progress, Errors & failures, and Decisions.
+  Agents log completed work and errors automatically, one line each;
+  only direction-setting instructions go into Decisions. You can also
+  edit, save, and refresh them yourself.
+
+### Agent cards
+
+- Click a card to turn an agent on or off. Off agents are excluded from
+  broadcasts, mentions, and task runs.
+- Edit the role text and pick a model per agent. Stronger models use
+  more of your subscription allowance.
+- Usage is checked without calling a model. Claude has no local usage
+  command, so check it with `/usage` inside Claude Code.
+
+### Menu (☰) and search
+
+- Restart/shutdown server, AI status, refresh usage, Windows autostart
+  on/off, all agents on/off.
+- Project backup: download a whole project folder as a zip. From home,
+  you pick the project first.
+- Trash: restore deleted documents and projects. Task cards and chat do
+  not go to Trash.
+- Keyboard shortcuts, the built-in manual, version & status, and the
+  developer's GitHub link.
+- Header search covers chat, tasks, and documents (not rules/records).
+- Shortcuts: Ctrl+1–4 switch tabs, Ctrl+Shift+N new task,
+  Ctrl+Shift+H home, Ctrl+S save. Combinations the browser reserves may
+  be taken by the browser first.
+
+## Data and updates
+
+Tasks, chat, and project files all live in the `data/` folder. To update,
+stop the server and overwrite everything from the new package **except**
+`data/` — your records stay intact. Deleting `data/` deletes everything.
+Back up with the menu's project backup, or copy the `data/` folder.
+
+## Known limits
+
+- Local, single-user only. It does not defend against other programs on
+  the same computer.
+- CLI connect chips show install/registration only. Verify login and
+  OAuth validity by actually running an agent.
+- The run queue is in memory; restarting the server drops queued runs
+  (the task cards remain).
+- WYSIWYG conversion can lose some formatting (ordered-list start
+  numbers, table alignment, code-fence languages). Check important
+  documents in source view.
+- Backup zips can take a while for large projects.
+- Agent runs consume each subscription's usage limits as-is. When a
+  limit is hit, that agent cannot run until it resets.
+
+## Troubleshooting
+
+- Page won't open: check the launcher window is running and the address
+  is http://127.0.0.1:8340. If it's off, run
+  `1-start-paneldesk.bat` again.
+- Port 8340 in use: close the program using that port and retry. If AI
+  Paneldesk is already running, the launcher just opens the browser.
+- Agent shows not connected: click its button under **CLI connect** on
+  the home screen — install through login happens in one flow. Check
+  status under ☰ → **AI status**.
+- Agent run fails with a login error: click its CLI connect button
+  again, finish signing in, then re-run.
+- Figma canvas not visible: check the Design tab has a connected Figma
+  link and the file allows link viewers.
+- Agent says it can't edit Figma: finish the Figma connection steps
+  above and confirm the chip says "Connected". Auth is a separate step
+  after registration.
+- Screen looks outdated: restart the server from the menu, then refresh
+  the browser.
+
+## License
+
+Copyright (C) 2026 daehyun24
+
+This program is distributed under the GNU Affero General Public License
+v3.0 (AGPL-3.0). You may use, modify, and distribute it freely, but if
+you distribute a modified version or offer it as a network service, you
+must release the full source code under the same license. See
+[LICENSE](LICENSE) for details.
