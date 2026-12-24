@@ -1,33 +1,104 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AI 프로젝트 룸</title>
+<title>AI Paneldesk — AI 프로젝트 룸</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg">
+<meta name="theme-color" content="#151922">
 <style>
-*{box-sizing:border-box}html,body{height:100%}
-body{margin:0;font-family:system-ui,-apple-system,"Segoe UI","Malgun Gothic",sans-serif;background:#0f1115;color:#e8eaf0;font-size:14px}
+*{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.28) transparent}
+*::-webkit-scrollbar{width:10px;height:10px}
+*::-webkit-scrollbar-track{background:transparent}
+*::-webkit-scrollbar-thumb{background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.14));border-radius:999px;border:2px solid transparent;background-clip:padding-box;box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
+*::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,rgba(255,255,255,.48),rgba(255,255,255,.22));background-clip:padding-box}
+*::-webkit-scrollbar-thumb:active{background:linear-gradient(180deg,rgba(255,255,255,.56),rgba(255,255,255,.3));background-clip:padding-box}
+*::-webkit-scrollbar-corner{background:transparent}
+html,body{height:100%}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI","Malgun Gothic",sans-serif;background:#0b0e14;color:#e8eaf0;font-size:14px}
+body::before,body::after{content:"";position:fixed;inset:-40% -20%;z-index:-1;pointer-events:none;filter:blur(90px);opacity:.5;will-change:transform}
+body::before{background:radial-gradient(55% 26% at 30% 22%,rgba(59,110,246,.55),transparent 70%),radial-gradient(50% 24% at 78% 30%,rgba(139,92,246,.45),transparent 70%),radial-gradient(58% 28% at 62% 82%,rgba(20,184,166,.34),transparent 70%);animation:wave1 48s ease-in-out infinite}
+body::after{background:radial-gradient(48% 22% at 18% 78%,rgba(236,72,153,.28),transparent 70%),radial-gradient(52% 24% at 52% 52%,rgba(56,189,248,.32),transparent 70%);animation:wave2 64s ease-in-out infinite}
+@keyframes wave1{0%{transform:translate3d(-6%,0,0) scale(1,1)}25%{transform:translate3d(2%,2.5%,0) scale(1.06,.94)}50%{transform:translate3d(6%,-1%,0) scale(1.1,1.04)}75%{transform:translate3d(1%,-3%,0) scale(1.04,.96)}100%{transform:translate3d(-6%,0,0) scale(1,1)}}
+@keyframes wave2{0%{transform:translate3d(5%,1%,0) scale(1.05,.95)}30%{transform:translate3d(-2%,-2.5%,0) scale(.98,1.06)}55%{transform:translate3d(-6%,1.5%,0) scale(1.08,.94)}80%{transform:translate3d(0,3%,0) scale(1.02,1.03)}100%{transform:translate3d(5%,1%,0) scale(1.05,.95)}}
+@media (prefers-reduced-motion:reduce){body::before,body::after{animation:none}}
 header{height:52px;display:flex;align-items:center;gap:12px;padding:0 16px;border-bottom:1px solid #262b36;background:#151922}
-header .logo{font-weight:800;font-size:16px}
+header .logo{display:inline-flex;align-items:center;gap:10px;font-weight:800;font-size:16px}
+header .logo svg{display:block;filter:drop-shadow(0 4px 12px rgba(0,0,0,.35))}
 header .sub{color:#8b93a7;font-size:12px}
-main{display:grid;grid-template-columns:290px minmax(0,1fr) 340px;height:calc(100vh - 52px)}
+main{display:grid;grid-template-columns:280px minmax(0,1fr) 400px;height:calc(100vh - 52px)}
 aside{overflow-y:auto;padding:14px}
 section{overflow:hidden;padding:14px;display:flex;flex-direction:column;min-height:0}
 section>[id^=pane-]{flex:1;min-height:0;display:flex;flex-direction:column}
 #pane-design #figmaWrap{flex:1;min-height:0}
 #pane-doc .docGrid{flex:1;min-height:0}
 #pane-rules #rulesText{flex:1;min-height:0}
-#pane-decisions #decisionsView{flex:1;min-height:0;overflow-y:auto}
+#pane-decisions{display:flex;flex-direction:column;height:100%}#logText{flex:1;min-height:0}.logTab.on{border-color:#5b8cff;color:#cfe0ff}
+.btnGroup{display:flex;gap:6px;align-items:center}
+.btnDivider{width:1px;height:20px;background:#2a3142;margin:0 4px}
+button.act{background:#26314a;color:#cfe0ff;border:1px solid #35456b}
+button.act:hover{background:#2e3c5c}
+button.act.save{background:#e8eaf0;color:#111;border-color:#e8eaf0}
 aside.left{border-right:1px solid #262b36;background:#12151d}
 aside.right{border-left:1px solid #262b36;background:#12151d;display:flex;flex-direction:column}
 h2{font-size:12px;letter-spacing:.08em;color:#8b93a7;text-transform:uppercase;margin:16px 0 8px}
 h2:first-child{margin-top:0}
 .card{background:#1a1f2b;border:1px solid #2a3142;border-radius:12px;padding:11px;margin-bottom:9px}
 .card .title{font-weight:700;line-height:1.4;word-break:keep-all}
-.muted{color:#9aa3b5;font-size:12.5px;line-height:1.55}
-.chip{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;background:#26314a;color:#a9c0ff;margin:2px 4px 2px 0;white-space:nowrap}
-.chip.g{background:#17352a;color:#7ee2b8}.chip.y{background:#3a3117;color:#ffd97a}.chip.r{background:#3d1f26;color:#ff9db0}.chip.gray{background:#262b36;color:#9aa3b5}
+.muted{color:#aab3c5;font-size:12.5px;line-height:1.55}
+.chip{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:#26314a;color:#a9c0ff;margin:2px 4px 2px 0;white-space:nowrap}
+.chip.g{background:#17352a;color:#7ee2b8}.chip.y{background:#3a3117;color:#ffd97a}.chip.r{background:#3d1f26;color:#ff9db0}.chip.p{background:#2e2447;color:#c9b8ff}.chip.gray{background:#262b36;color:#9aa3b5}
 button{background:#e8eaf0;color:#111;border:0;border-radius:9px;padding:7px 12px;font-weight:700;cursor:pointer;font-size:13px}
 button.ghost{background:transparent;color:#e8eaf0;border:1px solid #394258;font-weight:600}
-button.small{padding:5px 9px;font-size:12px}
+button.small{padding:5px 9px;font-size:12px;border-radius:7px}
+.card select{padding:4px 6px;font-size:12px;border-radius:7px;background:#1a1f2b}
+.card.task{cursor:pointer;position:relative;overflow:hidden;border-radius:14px;padding:13px 13px 12px 16px;background:linear-gradient(160deg,rgba(255,255,255,.055),rgba(255,255,255,.015) 45%,rgba(255,255,255,.03)),#1a1f2b;border:1px solid rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 6px 18px rgba(0,0,0,.28);transition:border-color .16s,box-shadow .16s,transform .16s}
+.card.task::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:#5a6274}
+.flip[data-status="진행 중"] .card.task::before{background:linear-gradient(180deg,#ffd97a,#e8a93d)}
+.flip[data-status="검수"] .card.task::before{background:linear-gradient(180deg,#c9b8ff,#8b6fe8)}
+.flip[data-status="완료"] .card.task::before{background:linear-gradient(180deg,#7ee2b8,#2fbf8f)}
+.flip[data-queued="1"] .card.task::before{background:repeating-linear-gradient(180deg,#ffd97a 0 6px,transparent 6px 11px)}
+.flip:hover .card.task{border-color:rgba(255,255,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 10px 26px rgba(0,0,0,.38)}
+.flip:not(.open):hover .face.front{transform:translateY(-1px)}
+.flip[data-status="완료"] .card.task{opacity:.92}
+.card.task .title{font-size:14.5px;letter-spacing:-.01em;color:#f2f4fa}
+.card.task .desc{margin-top:4px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.taskChips{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}
+.taskChips .chip{margin:0;padding:3px 9px;font-size:11.5px;font-weight:600;border:1px solid rgba(255,255,255,.09);background:rgba(38,49,74,.66)}
+.taskChips .chip.kind{color:#c3cad9;background:rgba(255,255,255,.06)}
+.taskChips .chip.who{color:#a9c0ff}
+.taskChips .chip.status{margin-left:auto;font-weight:800;letter-spacing:.02em}
+.taskChips .chip.queued{border-style:dashed;border-color:rgba(255,217,122,.45)}
+.flip[data-status="진행 중"] .chip.status::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#ffd97a;margin-right:5px;vertical-align:1px;animation:pulse 1.1s infinite}
+.flip{perspective:900px;margin-bottom:10px}
+.flipInner{display:grid;transition:transform .45s;transform-style:preserve-3d}
+.flip.open .flipInner{transform:rotateY(180deg)}
+.face{grid-area:1/1;backface-visibility:hidden;-webkit-backface-visibility:hidden;margin-bottom:0}
+.face.back{transform:rotateY(180deg);display:flex;flex-direction:column;background:linear-gradient(160deg,rgba(157,184,255,.09),rgba(255,255,255,.02) 50%,rgba(126,226,184,.05)),#1c2233}
+.face.front{display:flex;flex-direction:column}
+.face.front .cardBtns.main{margin-top:auto;padding-top:11px;border-top:1px solid rgba(255,255,255,.07)}
+.cardBtns{display:flex;gap:6px;align-items:center;margin-top:10px;flex-wrap:nowrap}.cardBtns select{min-width:0;background:rgba(10,14,24,.35);border-color:rgba(255,255,255,.12)}.cardBtns button{white-space:nowrap;flex:none;transition:filter .14s,border-color .14s}.cardBtns button:not(:disabled):hover{filter:brightness(1.12)}
+.cardBtns .spacer{flex:1}
+.card .review{margin-top:9px;padding:10px 11px;border:1px solid rgba(255,157,176,.22);border-radius:10px;background:rgba(61,31,38,.4);color:#ffd3dc;font-size:13px;line-height:1.65;white-space:pre-wrap;word-break:break-word;max-height:170px;overflow-y:auto;flex:none}
+.card .result{margin-top:9px;padding:11px 12px;border:1px solid rgba(255,255,255,.07);border-radius:10px;background:rgba(10,14,24,.34);box-shadow:inset 0 1px 0 rgba(255,255,255,.05);color:#e3e8f4;font-size:13.5px;line-height:1.7;white-space:pre-wrap;word-break:break-word;overflow-y:auto;min-height:0;flex:1}
+button.danger{background:transparent;color:#ff9db0;border:1px solid #4a2b34;font-weight:600}
 button:disabled{opacity:.45;cursor:default}
+button:focus-visible,.tab:focus-visible,a:focus-visible{outline:2px solid #5b8cff;outline-offset:2px}
+body.paused::before,body.paused::after{animation-play-state:paused}
+#headerInfo{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#headerInfo .muted{font-weight:400}
+#searchBox{position:relative;margin-left:auto}
+#searchInput{width:220px}
+#searchResults{position:absolute;top:calc(100% + 6px);right:0;width:min(480px,90vw);max-height:60vh;overflow-y:auto;background:#1c2230;border:1px solid #394258;border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.45);display:none;z-index:20}
+#searchResults .sr{padding:10px 12px;cursor:pointer;border-bottom:1px solid #262d3f}
+#searchResults .sr:hover{background:#2a3550}
+#searchResults .sr b{font-size:13px}
+.msg .body pre{background:#11151f;border:1px solid #262d3f;border-radius:9px;padding:10px 12px;overflow-x:auto;white-space:pre;font-size:13px;line-height:1.55}
+#openFigma{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:9px;border:1px solid rgba(255,255,255,.18);background:linear-gradient(135deg,rgba(255,255,255,.12),rgba(255,255,255,.04));color:#e8eaf0;font-weight:600;font-size:13px;text-decoration:none;backdrop-filter:blur(10px) saturate(150%);-webkit-backdrop-filter:blur(10px) saturate(150%);box-shadow:inset 0 1px 0 rgba(255,255,255,.18);white-space:nowrap}
+#openFigma:hover{background:linear-gradient(135deg,rgba(255,255,255,.18),rgba(255,255,255,.07))}
+#figmaMcpNotice{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#figmaMcpNotice .lbl{font-size:12px;color:#9aa3b5;font-weight:600;margin-right:2px}
+#figmaMcpNotice .chip{margin:0;padding:4px 10px;font-size:11.5px;border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#figmaMcpNotice .chip.g{background:rgba(23,53,42,.72)}
+#figmaMcpNotice .chip.gray{background:rgba(38,43,54,.72)}
 input,select,textarea{background:#141824;border:1px solid #2a3142;color:#e8eaf0;border-radius:9px;padding:8px 10px;font-size:13px;font-family:inherit}
 input:focus,select:focus,textarea:focus{outline:2px solid #3d5a99;border-color:transparent}
 .row{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
@@ -42,13 +113,25 @@ input:focus,select:focus,textarea:focus{outline:2px solid #3d5a99;border-color:t
 .dot{width:10px;height:10px;border-radius:50%;background:#5a6274;margin-top:5px;flex:none}
 .dot.on{background:#43d68a}.dot.run{background:#ffd97a;animation:pulse 1.1s infinite}
 @keyframes pulse{50%{opacity:.35}}
-#chat{flex:1;overflow-y:auto;padding-right:2px}
-.msg{margin-bottom:9px}
-.msg .who{font-size:11.5px;color:#8b93a7;margin-bottom:3px}
-.msg .body{background:#1a1f2b;border:1px solid #2a3142;border-radius:12px;padding:9px 11px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
-.msg.user .body{background:#22335c;border-color:#2e4a82}
-.msg.system .body{background:#171a22;color:#c3cad9}
-#docText{width:100%;height:100%;min-height:0;resize:none;line-height:1.65;font-family:ui-monospace,Consolas,monospace}
+#chat{flex:1;overflow-y:auto;padding:2px 6px 2px 0}
+.msg{margin-bottom:16px;max-width:88%;width:fit-content;display:flex;flex-direction:column;align-items:flex-start}
+.msg .who{font-size:12px;font-weight:700;color:#aab3c5;margin:0 2px 4px;text-align:left}
+.msg .bubbleRow{display:flex;gap:6px;align-items:flex-end}
+.msg .bubbleRow time{font-size:12px;color:#8b93a7;white-space:nowrap;padding-bottom:2px}
+.msg.user .bubbleRow{flex-direction:row-reverse}
+.msg .body{background:#1b212f;border:1px solid #2a3142;border-radius:4px 14px 14px 14px;padding:10px 13px;line-height:1.75;font-size:14.5px;white-space:pre-wrap;word-break:break-word;color:#eef0f6}
+.msg .body b{color:#fff}
+.msg .body code{background:#262d3f;padding:1px 5px;border-radius:5px;font-size:13px}
+.msg.user{margin-left:auto;text-align:left;align-items:flex-end}
+.msg.user .who{display:none}
+.msg .body{text-align:left}
+.msg.user .body{background:#27407a;border-color:#33549c;border-radius:14px 4px 14px 14px}
+.msg.system{max-width:100%;width:auto;margin-bottom:10px;align-items:stretch}
+.msg.system .who,.msg.system time{display:none}
+.msg.system .body{background:transparent;border:0;border-left:3px solid #394258;border-radius:0;padding:2px 10px;color:#9aa3b5;font-size:13px;line-height:1.6}
+.msg.a-chatgpt .who{color:#7ee2b8}.msg.a-gemini .who{color:#9db8ff}
+.msg.a-claude .who{color:#ffb86b}.msg.a-mistral .who{color:#ffb86b}.msg.a-grok .who{color:#ff9db0}
+#docText{width:100%;flex:1;min-height:0;resize:none;border:0;border-radius:0;background:transparent;padding:18px 22px;line-height:1.65;font-family:ui-monospace,Consolas,monospace}
 #docPreview{background:#141824;border:1px solid #2a3142;border-radius:12px;padding:16px;line-height:1.7;min-height:320px}
 #docPreview h1,#docPreview h2,#docPreview h3{color:#e8eaf0;text-transform:none;letter-spacing:0}
 #docPreview code{background:#262b36;padding:1px 5px;border-radius:5px}
@@ -57,10 +140,26 @@ a{color:#9db8ff}
 #mentionMenu{position:absolute;bottom:calc(100% + 6px);left:0;right:0;background:#1c2230;border:1px solid #394258;border-radius:12px;overflow:hidden;display:none;z-index:8;box-shadow:0 12px 32px rgba(0,0,0,.45)}
 #mentionMenu div{padding:9px 12px;cursor:pointer;display:flex;gap:8px;align-items:center}
 #mentionMenu div.on,#mentionMenu div:hover{background:#2a3550}
-.toolbar{display:flex;gap:6px;flex-wrap:wrap;margin-top:11px}
+.docBox{display:flex;flex-direction:column;background:#141824;border:1px solid #2a3142;border-radius:12px;overflow:hidden;min-height:0;height:100%}
+.docBox:focus-within{border-color:#3d5a99}
+.toolbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:8px 10px;border-bottom:1px solid #232a3c;background:#171d2b;flex:none}
 .toolbar button{padding:5px 10px;font-size:12px}
+.toolbar #viewMode{margin-left:auto;border-radius:999px;border:1px solid #3d5a99;color:#9db8ff;background:rgba(61,90,153,.14);padding:5px 13px}
+.toolbar #viewMode:hover{background:rgba(61,90,153,.28)}
 .docGrid{display:grid;grid-template-columns:1fr;gap:11px;margin-top:11px}
-.docGrid.split{grid-template-columns:1fr 1fr}
+.docGrid{grid-template-columns:170px 1fr}
+#docToc{overflow-y:auto;font-size:12.5px;line-height:1.9;color:#9aa3b5}
+#docToc div{cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#docToc div:hover{color:#e8eaf0}
+#docToc .lv2{padding-left:12px}#docToc .lv3{padding-left:24px}
+#docEdit{padding:18px 22px;line-height:1.75;overflow-y:auto;flex:1;min-height:0;outline:none}
+#docEdit h1,#docEdit h2,#docEdit h3{color:#e8eaf0;text-transform:none;letter-spacing:0;margin:.7em 0 .35em}
+#docEdit p{margin:.45em 0}
+#docEdit code{background:#262b36;padding:1px 5px;border-radius:5px}
+#docEdit table{border-collapse:collapse}#docEdit td,#docEdit th{border:1px solid #394258;padding:5px 9px}
+#docEdit blockquote{border-left:3px solid #3d5a99;margin:8px 0;padding:2px 12px;color:#c3cad9}
+#docEdit .changed{background:rgba(67,214,138,.16);border-radius:6px;transition:background 2.5s}
+#docBanner{display:none;margin-top:11px;padding:8px 12px;border:1px solid #8a6d2f;background:#2a2415;border-radius:10px;font-size:13px}
 .docGrid textarea{margin-top:0!important}
 #docPreview{overflow-y:auto;height:100%;min-height:0}
 #docPreview table{border-collapse:collapse}#docPreview td,#docPreview th{border:1px solid #394258;padding:5px 9px}
@@ -73,25 +172,111 @@ a{color:#9db8ff}
 .usageBar i.low{background:#ff9db0}.usageBar i.mid{background:#ffd97a}
 .agentDetail{margin-top:9px;border-top:1px solid #2a3142;padding-top:9px;cursor:default}
 .liveDot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#43d68a;animation:pulse 1s infinite;margin-right:5px}
-.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#232a3d;border:1px solid #394258;color:#e8eaf0;padding:10px 16px;border-radius:11px;display:none;z-index:9;max-width:90vw}
+.toast{position:fixed;bottom:18px;right:20px;left:auto;transform:none;background:#232a3d;border:1px solid #394258;color:#e8eaf0;padding:10px 16px;border-radius:11px;display:none;z-index:9;max-width:90vw}
+#homeView{padding:32px 40px 48px;overflow-y:auto;height:calc(100vh - 53px)}
+.homeWrap{width:100%}
+.homeHead{display:flex;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.homeHead h1{font-size:30px;margin:0;letter-spacing:-.02em}
+.homeHead .sub{color:#9aa3b5;font-size:13.5px;margin-top:6px}
+.homeName{margin-left:auto;display:flex;flex-direction:column;gap:8px;align-items:flex-end;margin-top:2px}
+.homeName .nameRow{display:flex;gap:6px;align-items:center}
+.homeFigma{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.homeFigma .lbl{font-size:12px;color:#9aa3b5;font-weight:600}
+.homeFigma .chip{margin:0;padding:4px 10px;font-size:11.5px;border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.homeFigma .chip.g{background:rgba(23,53,42,.72)}.homeFigma .chip.gray{background:rgba(38,43,54,.72)}
+.homeName input{width:130px}
+.homeStats{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap}
+.homeStat{background:#151a27;border:1px solid #262d3f;border-radius:13px;padding:12px 18px;min-width:118px}
+.homeStat b{display:block;font-size:21px;line-height:1.15}
+.homeStat span{color:#8b93a7;font-size:12px}
+.homeStat.warn b{color:#ffd97a}
+.homeGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px;margin-top:22px}
+.projCard{background:linear-gradient(180deg,#1a2032,#151a28);border:1px solid #2a3142;border-radius:18px;padding:20px;cursor:pointer;transition:border-color .15s,transform .15s,box-shadow .15s;display:flex;flex-direction:column}
+.projCard:hover{border-color:#46639f;transform:translateY(-2px);box-shadow:0 10px 28px rgba(0,0,0,.35)}
+.projCard h3{margin:0;font-size:19px;color:#e8eaf0;text-transform:none;letter-spacing:-.01em}
+.projCard .meta{color:#8b93a7;font-size:12.5px;margin-top:5px}
+.projCard .preview{color:#aeb6c9;font-size:13px;line-height:1.55;margin-top:12px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:40px}
+.projBar{height:6px;background:#232a3d;border-radius:99px;overflow:hidden;margin-top:14px}
+.projBar i{display:block;height:100%;background:linear-gradient(90deg,#5b8cff,#43d68a);border-radius:99px}
+.projCard .row{margin-top:16px}
+.projCard.newCard{border:1px solid rgba(255,255,255,.16);background:linear-gradient(135deg,rgba(255,255,255,.09),rgba(255,255,255,.03) 45%,rgba(255,255,255,.06));backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 18px 44px rgba(0,0,0,.32);cursor:default;justify-content:center;gap:10px}
+.projCard.newCard:hover{transform:none;border-color:rgba(255,255,255,.4)}
+.projCard.newCard input{background:rgba(10,14,24,.28);border:1px solid rgba(255,255,255,.14);border-radius:12px;backdrop-filter:blur(12px) saturate(150%);-webkit-backdrop-filter:blur(12px) saturate(150%);box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
+.homePanel{background:linear-gradient(135deg,rgba(255,255,255,.09),rgba(255,255,255,.03) 45%,rgba(255,255,255,.06));border:1px solid rgba(255,255,255,.16);border-radius:22px;padding:20px;margin-top:30px;backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(255,255,255,.05),0 18px 44px rgba(0,0,0,.32)}
+.homePanel h2{margin:0 0 4px;font-size:15px;letter-spacing:0;text-transform:none;color:#e8eaf0}
+.homePanel textarea{width:100%;line-height:1.65;margin-top:12px;background:rgba(10,14,24,.28);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:14px 16px;backdrop-filter:blur(12px) saturate(150%);-webkit-backdrop-filter:blur(12px) saturate(150%);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 10px 24px rgba(0,0,0,.18)}
+.logo{cursor:pointer}
+
+#menuBox{position:relative}
+#menuBtn{font-size:15px;line-height:1;padding:7px 11px}
+#menuDrop{position:absolute;top:calc(100% + 8px);right:0;width:250px;padding:6px;display:none;z-index:30;border-radius:14px;border:1px solid rgba(255,255,255,.16);background:linear-gradient(135deg,rgba(38,46,66,.92),rgba(22,27,40,.94));backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 18px 44px rgba(0,0,0,.45)}
+#menuDrop.open{display:block}
+#menuDrop button,#menuDrop a{display:flex;width:100%;align-items:center;gap:8px;padding:8px 10px;border:0;border-radius:9px;background:transparent;color:#e8eaf0;font-size:13px;font-weight:600;text-align:left;cursor:pointer;text-decoration:none;box-sizing:border-box}
+#menuDrop button:hover,#menuDrop a:hover{background:rgba(255,255,255,.08)}
+#menuDrop .dangerItem{color:#ff9db0}
+#menuDrop hr{border:0;border-top:1px solid rgba(255,255,255,.1);margin:5px 4px}
+#menuDrop .menuInfo{padding:6px 10px;font-size:12px;color:#9aa3b5;line-height:1.6;word-break:break-all}
+#menuDrop .menuInfo b{color:#c3cad9}
+#modalOverlay{position:fixed;inset:0;background:rgba(5,8,14,.6);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;z-index:40}
+#modalOverlay.open{display:flex}
+.modalBox{width:min(520px,92vw);max-height:80vh;display:flex;flex-direction:column;border-radius:18px;border:1px solid rgba(255,255,255,.16);background:linear-gradient(135deg,rgba(38,46,66,.95),rgba(22,27,40,.97));backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 24px 60px rgba(0,0,0,.5);padding:18px}
+.modalBox h3{margin:0 0 12px;font-size:16px}
+.modalBox.wide{width:min(780px,94vw);max-height:88vh}
+#modalBody h4{margin:20px 0 6px;font-size:14.5px;color:#c3cad9}
+#modalBody h4:first-of-type{margin-top:6px}
+#modalBody p{margin:4px 0}
+#modalBody ul{margin:4px 0;padding-left:18px}
+#modalBody code{background:rgba(255,255,255,.08);padding:1px 5px;border-radius:5px;font-size:12.5px;word-break:break-all}
+.manualToc{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.manualToc button{padding:4px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:#c3cad9;font-size:12px;cursor:pointer}
+.manualToc button:hover{background:rgba(255,255,255,.12)}
+#modalBody{overflow-y:auto;font-size:13.5px;line-height:1.7}
+#modalBody table{border-collapse:collapse;width:100%}
+#modalBody td{padding:5px 8px;border-bottom:1px solid rgba(255,255,255,.07)}
+#modalBody td:first-child{white-space:nowrap;color:#9db8ff;font-weight:700}
+.trashItem{display:flex;align-items:center;gap:8px;padding:8px 4px;border-bottom:1px solid rgba(255,255,255,.07)}
+.trashItem .grow{min-width:0}
+.trashItem .tlabel{font-weight:600;word-break:break-all}
+#shutdownOverlay{position:fixed;inset:0;background:rgba(5,8,14,.78);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;z-index:50;text-align:center;padding:24px}
+#shutdownOverlay.open{display:flex}
+#shutdownOverlay .box{font-size:16px;line-height:1.8}
 @media(max-width:1050px){main{grid-template-columns:1fr;height:auto}aside{border:0!important}#figmaWrap{height:70vh}}
 </style></head><body>
-<header><span class="logo">AI 프로젝트 룸</span><span class="sub">이 컴퓨터에서만 실행 · 구독 CLI 연결 · 멘션 없으면 전원 방송</span></header>
-<main>
+<header><span class="logo" id="logoHome" title="AI Paneldesk — 홈으로"><svg width="34" height="34" viewBox="0 0 64 64" fill="none" aria-label="AI Paneldesk"><defs><linearGradient id="lgBg" x1="0" y1="0" x2="64" y2="64"><stop stop-color="#2b4a8f"/><stop offset=".55" stop-color="#1b2a4d"/><stop offset="1" stop-color="#123a34"/></linearGradient><linearGradient id="lgA" x1="0" y1="0" x2="0" y2="64"><stop stop-color="#7ee2b8"/><stop offset="1" stop-color="#2fbf8f"/></linearGradient><linearGradient id="lgB" x1="0" y1="0" x2="0" y2="64"><stop stop-color="#9db8ff"/><stop offset="1" stop-color="#5b84e8"/></linearGradient><linearGradient id="lgC" x1="0" y1="0" x2="0" y2="64"><stop stop-color="#ffb9c6"/><stop offset="1" stop-color="#f07d9b"/></linearGradient></defs><rect x="2" y="2" width="60" height="60" rx="16" fill="url(#lgBg)"/><rect x="2" y="2" width="60" height="60" rx="16" fill="none" stroke="rgba(255,255,255,.28)"/><rect x="11" y="16" width="10" height="32" rx="4" fill="url(#lgA)"/><rect x="25" y="11" width="14" height="42" rx="5" fill="url(#lgB)"/><rect x="43" y="19" width="10" height="26" rx="4" fill="url(#lgC)"/><circle cx="48" cy="13" r="3.2" fill="#ffd97a"/></svg></span><span id="headerInfo"></span><span id="searchBox"><input id="searchInput" placeholder="검색 (대화·작업·문서)"><div id="searchResults"></div></span><button class="small ghost" id="langBtn" title="Language / 언어">EN</button><span id="menuBox"><button class="small ghost" id="menuBtn" title="메뉴" aria-haspopup="true" aria-expanded="false">☰</button><div id="menuDrop" role="menu">
+<button data-menu="restart">서버 재시작</button>
+<button data-menu="shutdown" class="dangerItem">서버 종료</button>
+<hr>
+<button data-menu="aiStatus">AI 상태 확인</button>
+<button data-menu="usage">사용량 새로고침</button>
+<button data-menu="autostart" id="menuAutostart">Windows 자동 실행 켜기</button>
+<button data-menu="agentsOn">전 에이전트 켜기</button>
+<button data-menu="agentsOff">전 에이전트 끄기</button>
+<hr>
+<button data-menu="backup">프로젝트 백업 다운로드</button>
+<button data-menu="trash">휴지통</button>
+<hr>
+<button data-menu="shortcuts">단축키 안내</button>
+<button data-menu="manual">사용법</button>
+<div class="menuInfo" id="menuStatus">버전·상태 불러오는 중…</div>
+<hr>
+<a href="https://github.com/daehyun24" target="_blank" rel="noopener">개발자 daehyun24</a>
+<button data-menu="sponsor">후원하기</button>
+</div></span></header>
+<section id="homeView" style="display:none"></section>
+<main id="mainView" style="display:none">
 <aside class="left">
   <h2>프로젝트</h2>
   <div class="row"><select id="projectSel" class="grow"></select></div>
   <div class="row" style="margin-top:7px"><input id="newProject" class="grow" placeholder="새 프로젝트 이름"><button class="ghost" id="addProject">추가</button></div>
   <h2>새 작업</h2>
   <div class="card">
-    <input id="taskTitle" style="width:100%" placeholder="작업 제목 (예: 랜딩 첫 화면 시안)">
+    <input id="taskTitle" style="width:100%" placeholder="작업 제목" maxlength="200">
     <textarea id="taskDesc" style="width:100%;margin-top:7px" rows="2" placeholder="설명 (선택)"></textarea>
     <div class="row" style="margin-top:7px">
       <select id="taskKind"><option value="design">디자인</option><option value="doc">문서</option><option value="research">리서치</option><option value="review">검수</option></select>
       <select id="taskAssignee"></select>
       <select id="taskReviewer"></select>
     </div>
-    <div class="muted" style="margin-top:5px">순서대로 종류 · 담당 · 검수자</div>
     <button id="addTask" style="margin-top:8px;width:100%">작업 추가</button>
   </div>
   <h2>작업 보드</h2>
@@ -103,7 +288,7 @@ a{color:#9db8ff}
     <div class="tab on" data-tab="design">디자인 (Figma)</div>
     <div class="tab" data-tab="doc">문서</div>
     <div class="tab" data-tab="rules">규칙</div>
-    <div class="tab" data-tab="decisions">결정 기록</div>
+    <div class="tab" data-tab="decisions">기록</div>
   </div>
 
   <div id="pane-design">
@@ -122,87 +307,411 @@ a{color:#9db8ff}
     <div class="row">
       <select id="docSel" class="grow"></select>
       <button class="ghost" id="newDoc">새 문서</button>
-      <button class="ghost" id="viewMode">분할 보기</button>
+      <button class="ghost" id="renameDoc">이름 변경</button>
+      <button class="ghost" id="delDoc" style="color:#ff9db0;border-color:#5a2f3a">삭제</button>
       <button id="saveDoc">저장</button>
       <span class="muted" id="docState"></span>
     </div>
-    <div class="toolbar" id="docToolbar">
-      <button class="ghost" data-md="h2">제목</button>
-      <button class="ghost" data-md="bold">굵게</button>
-      <button class="ghost" data-md="list">목록</button>
-      <button class="ghost" data-md="check">체크</button>
-      <button class="ghost" data-md="quote">인용</button>
-      <button class="ghost" data-md="table">표</button>
-      <button class="ghost" data-md="link">링크</button>
-      <button class="ghost" data-md="code">코드</button>
-    </div>
+    <div id="docBanner">에이전트가 이 문서를 수정했습니다. <button class="small" id="docReload">새 내용 불러오기</button></div>
     <div class="docGrid" id="docGrid">
-      <textarea id="docText" spellcheck="false" placeholder="마크다운으로 자유롭게 작성하세요. Ctrl+S 저장."></textarea>
-      <div id="docPreview" style="display:none"></div>
+      <div id="docToc"></div>
+      <div class="docBox">
+        <div class="toolbar" id="docToolbar">
+          <button class="ghost" data-md="h2">제목</button>
+          <button class="ghost" data-md="bold">굵게</button>
+          <button class="ghost" data-md="list">목록</button>
+          <button class="ghost" data-md="check">체크</button>
+          <button class="ghost" data-md="quote">인용</button>
+          <button class="ghost" data-md="table">표</button>
+          <button class="ghost" data-md="link">링크</button>
+          <button class="ghost" data-md="code">코드</button>
+          <button id="viewMode">원본 보기</button>
+        </div>
+        <div id="docEdit" contenteditable="true" spellcheck="false"></div>
+        <textarea id="docText" spellcheck="false" style="display:none"></textarea>
+      </div>
     </div>
   </div>
 
   <div id="pane-rules" style="display:none">
-    <div class="card" style="border-color:#5a4a1f"><b>절대 규칙</b>
-      <div class="muted" style="margin-top:4px">여기 적힌 규칙은 모든 에이전트가 작업 전에 읽고 반드시 따릅니다.
-      직접 입력해 저장하거나, 대화에서 특정 에이전트에게 "규칙에 ○○ 추가해줘"라고 시키면 그 에이전트가 rules.md를 수정합니다.</div></div>
     <div class="row" style="margin-top:11px">
-      <button id="saveRules">규칙 저장</button>
-      <button class="ghost" id="reloadRules">새로고침</button>
+      <span class="btnGroup" style="margin-left:auto"><button class="act save" id="saveRules">저장</button><button class="ghost" id="reloadRules">새로고침</button></span>
       <span class="muted" id="rulesState"></span>
     </div>
     <textarea id="rulesText" style="margin-top:11px" spellcheck="false" placeholder="- 규칙을 한 줄에 하나씩 적어 주세요"></textarea>
   </div>
 
   <div id="pane-decisions" style="display:none">
-    <div class="row"><button class="ghost" id="refreshDecisions">새로고침</button></div>
-    <div id="decisionsView" style="margin-top:11px"></div>
+    <div class="row" style="margin-top:11px">
+      <button class="ghost logTab" data-kind="progress">진행상황</button>
+      <button class="ghost logTab" data-kind="errors">오류 및 실패</button>
+      <button class="ghost logTab" data-kind="decisions">결정 기록</button>
+      <span class="btnGroup" style="margin-left:auto"><button class="act save" id="saveLog">저장</button><button class="ghost" id="refreshDecisions">새로고침</button></span>
+      <span class="muted" id="logState"></span>
+    </div>
+    <textarea id="logText" style="margin-top:11px" spellcheck="false"></textarea>
   </div>
 </section>
 
 <aside class="right">
-  <h2>에이전트 <span style="text-transform:none;letter-spacing:0">(눌러서 사용량·켜고 끄기)</span></h2>
+  <h2>에이전트</h2>
   <div id="agents"></div>
   <h2>대화</h2>
   <div id="chat"></div>
   <div id="mentionBox">
     <div id="mentionMenu"></div>
-    <div class="row" style="margin-top:9px">
-      <input id="chatInput" class="grow" placeholder="@ 입력하면 에이전트 선택 · 멘션 없으면 전원에게 방송" autocomplete="off">
+    <div class="row" style="margin-top:9px;align-items:flex-end">
+      <textarea id="chatInput" class="grow" placeholder="메시지" rows="1" style="resize:none;max-height:180px;overflow-y:auto;line-height:1.55"></textarea>
       <button id="sendChat">보내기</button>
     </div>
   </div>
-  <div class="muted" style="margin-top:6px">@를 입력하면 이름이 자동완성됩니다. 멘션하면 그 에이전트만, 멘션 없이 보내면 전원이 동시에 보고 응답합니다. 서로의 대화도 다음 작업 전에 확인합니다.</div>
 </aside>
 </main>
 <div class="toast" id="toast"></div>
+<div id="modalOverlay"><div class="modalBox"><h3 id="modalTitle"></h3><div id="modalBody"></div><div class="row" style="margin-top:14px;justify-content:flex-end"><button class="ghost" id="modalClose">닫기</button></div></div></div>
+<div id="shutdownOverlay"><div class="box"><b>서버가 종료됐습니다.</b><br>다시 켜려면 <b>1-start-paneldesk.bat</b>을 실행하세요.</div></div>
 
 <script>
 const $ = (s) => document.querySelector(s);
-let S = null, projectId = null, tab = 'design', docPath = 'brief.md', docDirty = false, figmaEmbedUrl = '', lastAutoRefresh = 0, wasRunning = false, docView = 'edit', mentionIdx = 0, mentionItems = [], openAgent = null, usageLoading = false;
-const AGENT_LABEL = { chatgpt: 'ChatGPT', gemini: 'Gemini', mistral: 'Mistral', grok: 'Grok' };
+
+// ---------- i18n (한국어/영어) ----------
+let LANG = localStorage.getItem('paneldesk-lang') || ((navigator.language || '').toLowerCase().startsWith('ko') ? 'ko' : 'en');
+const I18N = {
+  'AI 프로젝트 룸':'AI Paneldesk','홈으로':'Home','AI Paneldesk — 홈으로':'AI Paneldesk — Home','메뉴':'Menu',
+  '검색 (대화·작업·문서)':'Search (chat · tasks · docs)',
+  '서버 재시작':'Restart server','서버 종료':'Shut down server','AI 상태 확인':'AI status',
+  '사용량 새로고침':'Refresh usage','Windows 자동 실행 켜기':'Enable Windows autostart','Windows 자동 실행 끄기':'Disable Windows autostart',
+  '전 에이전트 켜기':'Turn all agents on','전 에이전트 끄기':'Turn all agents off',
+  '프로젝트 백업 다운로드':'Download project backup','휴지통':'Trash','단축키 안내':'Keyboard shortcuts',
+  '사용법':'Manual','버전·상태 불러오는 중…':'Loading version & status…','개발자 daehyun24':'Developer daehyun24','후원하기':'Sponsor',
+  '프로젝트':'Projects','새 프로젝트 이름':'New project name','추가':'Add','새 작업':'New task',
+  '작업 제목':'Task title','설명 (선택)':'Description (optional)','디자인':'Design','문서':'Docs','리서치':'Research','검수':'Review',
+  '작업 추가':'Add task','작업 보드':'Task board','디자인 (Figma)':'Design (Figma)','규칙':'Rules','기록':'Records',
+  'Figma 파일 링크 붙여넣기 (https://www.figma.com/design/...)':'Paste a Figma file link (https://www.figma.com/design/...)',
+  '연결':'Connect','새로고침':'Refresh','Figma에서 열기':'Open in Figma','새 문서':'New doc','이름 변경':'Rename','삭제':'Delete','저장':'Save',
+  '에이전트가 이 문서를 수정했습니다.':'An agent edited this document.','새 내용 불러오기':'Load new version',
+  '제목':'Heading','굵게':'Bold','목록':'List','체크':'Checklist','인용':'Quote','표':'Table','링크':'Link','코드':'Code','원본 보기':'View source','편집기로':'Editor',
+  '- 규칙을 한 줄에 하나씩 적어 주세요':'- One rule per line','진행상황':'Progress','오류 및 실패':'Errors & failures','결정 기록':'Decisions',
+  '에이전트':'Agents','대화':'Chat','메시지':'Message','보내기':'Send','닫기':'Close',
+  '서버가 종료됐습니다.':'The server has shut down.','다시 켜려면':'To start it again, run','을 실행하세요.':'.',
+  'CLI 연결':'CLI connect','사용자 이름':'Your name','연결됨':'Connected','미연결 · 설치·연결하기':'Not connected · Install & connect',
+  'CLI 설치됨 · 클릭하면 로그인 창 열기':'CLI installed · Click to open the login window','클릭하면 설치 후 로그인까지 진행':'Click to install, then sign in',
+  '전체 작업':'Total tasks','완료':'Done','검수 대기':'Awaiting review','실행 중 에이전트':'Agents running',
+  '새 프로젝트':'New project','프로젝트 이름':'Project name','만들기':'Create','전역 규칙':'Global rules',
+  '모든 프로젝트의 모든 에이전트에게 가장 먼저 적용됩니다. 입력하면 자동 저장됩니다.':'Applied first to every agent in every project. Saves automatically as you type.',
+  '- 규칙을 한 줄에 하나씩':'- One rule per line','열기':'Open','수정 중…':'Editing…','저장됨':'Saved','저장 실패 — 다시 저장해 주세요':'Save failed — please save again',
+  '대기':'To do','진행 중':'In progress','실행 대기':'Queued','실행':'Run','복제':'Duplicate','검수 승인':'Approve','수정 요청':'Request changes',
+  '아직 결과 없음':'No result yet','작업 없음':'No tasks','같은 제목·설명·담당·검수자로 복제':'Duplicate with same title, description, owner and reviewer',
+  '꺼짐':'Off','대기 중':'Idle','CLI 없음':'No CLI','역할':'Role','역할 저장':'Save role','끄기':'Turn off','켜기':'Turn on','작업 취소':'Cancel task',
+  '사용량 조회 중…':'Loading usage…','아직 조회하지 않았습니다.':'Not loaded yet.','기본':'Default',
+  'Figma 연결':'Figma connect','미연결 · 연결하기':'Not connected · Connect','클릭해서 연결하기':'Click to connect','작업 중':'Working',
+  '아직 연결된 Figma 파일이 없습니다':'No Figma file connected yet',
+  '이름을 바꿨습니다.':'Renamed.','프로젝트를 삭제했습니다.':'Project deleted.','취소 요청을 보냈습니다.':'Cancellation requested.',
+  '실행을 시작했습니다.':'Run started.','승인했습니다. 결정 기록에 남겼습니다.':'Approved and logged in Decisions.',
+  '수정 요청을 보내 담당 에이전트를 다시 실행했습니다.':'Change request sent; the owner agent is re-running.',
+  '수정 요청 내용을 적어 주세요. 담당 에이전트가 다시 실행됩니다.':'Describe the changes. The owner agent will re-run.',
+  '후원 링크 준비 중입니다.':'Sponsor link coming soon.','전 에이전트를 켰습니다.':'All agents turned on.','전 에이전트를 껐습니다. 방송·멘션에서 제외됩니다.':'All agents turned off; excluded from broadcasts and mentions.',
+  '백업할 프로젝트가 없습니다.':'No project to back up.','휴지통이 비어 있습니다.':'Trash is empty.',
+  '시작하기':'Getting started','홈·프로젝트':'Home & projects','채팅·멘션':'Chat & mentions','문서 탭':'Docs tab','디자인 탭':'Design tab',
+  '규칙과 기록':'Rules & records','에이전트 카드':'Agent cards','메뉴(☰)와 검색':'Menu (☰) & search','데이터와 업데이트':'Data & updates',
+  '알려진 한계':'Known limits','문제 해결':'Troubleshooting',
+  '요청에 실패했습니다.':'Request failed.','세션이 만료됐습니다. 페이지를 새로고침해 주세요.':'Session expired. Please reload the page.',
+  '저장했습니다.':'Saved.','저장됨 — 다음 작업부터 전원에게 적용됩니다.':'Saved — applies to everyone from the next task.',
+  '확인 중…':'Checking…','없음':'None','모두':'Everyone','시스템':'System'
+};
+const I18N_PATTERNS = [
+  [/^대기 \((\d+)\)$/, 'To do ($1)'], [/^진행 중 \((\d+)\)$/, 'In progress ($1)'],
+  [/^검수 \((\d+)\)$/, 'Review ($1)'], [/^완료 \((\d+)\)$/, 'Done ($1)'],
+  [/^담당 (.+)$/, 'Owner $1'], [/^검수 (.+)$/, 'Reviewer $1'],
+  [/^실행 중 (\d+)초$/, 'Running $1s'], [/^· 실행 중 (\d+)명$/, '· $1 running'],
+  [/^AI 프로젝트 룸 · (.+)님의 작업 공간 · 프로젝트 (\d+)개$/, "$1's workspace · $2 projects"],
+  [/^(.+) 역할: (.+)$/, '$1 role: $2'], [/^(.+) 모델: (.+)$/, '$1 model: $2']
+];
+const i18nOrigText = new WeakMap(), i18nOrigAttr = new WeakMap();
+const I18N_SKIP = '#chat, #docEdit, #docText, #rulesText, #logText, #globalRulesText, script, style, textarea, select[data-status] option, #projectSel option, .title, .desc, .result, .review, .projCard h3, .projPreview';
+function trText(v) {
+  const t = v.trim(); if (!t) return v;
+  if (I18N[t]) return v.replace(t, I18N[t]);
+  for (const [re, rep] of I18N_PATTERNS) if (re.test(t)) return v.replace(t, t.replace(re, rep));
+  return v;
+}
+let i18nApplying = false;
+function applyI18n() {
+  document.documentElement.lang = LANG;
+  document.title = LANG === 'en' ? 'AI Paneldesk' : 'AI Paneldesk — AI 프로젝트 룸';
+  const btn = document.getElementById('langBtn'); if (btn) btn.textContent = LANG === 'en' ? '한국어' : 'EN';
+  if (LANG !== 'en' || i18nApplying) return;
+  i18nApplying = true;
+  try {
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const nodes = []; while (walker.nextNode()) nodes.push(walker.currentNode);
+    for (const n of nodes) {
+      if (n.parentElement && n.parentElement.closest(I18N_SKIP)) continue;
+      if (!i18nOrigText.has(n)) i18nOrigText.set(n, n.nodeValue);
+      const out = trText(i18nOrigText.get(n));
+      if (n.nodeValue !== out) n.nodeValue = out;
+    }
+    document.querySelectorAll('[placeholder],[title],[aria-label]').forEach((el) => {
+      if (el.closest('#chat, #docEdit')) return;
+      for (const attr of ['placeholder', 'title', 'aria-label']) {
+        const cur = el.getAttribute(attr); if (!cur) continue;
+        let rec = i18nOrigAttr.get(el); if (!rec) { rec = {}; i18nOrigAttr.set(el, rec); }
+        if (!(attr in rec)) rec[attr] = cur;
+        const out = trText(rec[attr]);
+        if (cur !== out) el.setAttribute(attr, out);
+      }
+    });
+  } finally { i18nApplying = false; }
+}
+function setLang(l) {
+  LANG = l; localStorage.setItem('paneldesk-lang', l);
+  if (l === 'ko') { location.reload(); return; } // 원문 복원은 새로고침이 가장 안전
+  applyI18n();
+}
+document.getElementById('langBtn').onclick = () => setLang(LANG === 'en' ? 'ko' : 'en');
+new MutationObserver(() => { if (LANG === 'en' && !i18nApplying) applyI18n(); })
+  .observe(document.body, { childList: true, subtree: true, characterData: true });
+applyI18n();
+
+let S = null, projectId = null, tab = 'design', docPath = 'brief.md', docDirty = false, figmaEmbedUrl = '', lastAutoRefresh = 0, wasRunning = false, docView = 'wysiwyg', mentionIdx = 0, mentionItems = [], openAgent = null, usageLoading = false;
+let serverDown = false;
+const AGENT_LABEL = { chatgpt: 'ChatGPT', gemini: 'Gemini', claude: 'Claude', grok: 'Grok' };
+const agentLabel = (id) => AGENT_LABEL[id] || (id === 'mistral' ? 'Mistral' : id); // mistral은 교체 전 기록 표시용
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function toast(msg) { const t = $('#toast'); t.textContent = msg; t.style.display = 'block'; setTimeout(() => t.style.display = 'none', 3200); }
+function toast(msg) { const t = $('#toast'); t.textContent = LANG === 'en' ? trText(msg) : msg; t.style.display = 'block'; setTimeout(() => t.style.display = 'none', 3200); }
+const ROOM_TOKEN = '__ROOM_TOKEN__';
 async function api(method, path, body) {
-  const r = await fetch(path, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  const r = await fetch(path, { method, headers: { 'Content-Type': 'application/json', 'X-Room-Token': ROOM_TOKEN }, body: body ? JSON.stringify(body) : undefined });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error || '요청에 실패했습니다.');
+  if (!r.ok) { const e = new Error(j.error || '요청에 실패했습니다.'); e.status = r.status; throw e; }
   return j;
 }
 const project = () => S.projects.find((p) => p.id === projectId) || S.projects[0];
+// 자동저장은 입력 시점 값을 캡처하고 직렬 큐로 보내 역순 도착·전환 시 손실을 막는다.
+let saveChain = Promise.resolve();
+function enqueueSave(fn) { const run = saveChain.then(fn, fn); saveChain = run.catch(() => {}); return run; }
+let docPending = null, logPending = null, rulesPending = null, globalPending = null, grTimer = null;
+// 로딩 중 입력 잠금 + 요청 토큰: 늦게 도착한 응답이 현재 화면을 덮지 않게 한다.
+let docLoading = false, rulesLoading = false, logLoading = false, globalLoading = false;
+let docReq = 0, docListReq = 0, rulesReq = 0, logReq = 0, globalReq = 0, externalReq = 0;
+let composing = false, figmaDirty = false, authToastShown = false;
+document.addEventListener('compositionstart', () => { composing = true; });
+document.addEventListener('compositionend', () => { composing = false; });
+async function flushPendingSaves() {
+  clearTimeout(docSaveTimer); clearTimeout(logTimer); clearTimeout(rulesTimer); clearTimeout(grTimer);
+  const jobs = [];
+  let failed = false;
+  // 실패하면 대기 내용을 버리지 않고 남겨 재시도할 수 있게 한다.
+  const attempt = (get, set, fn, stateSel) => {
+    const c = get(); if (!c) return;
+    jobs.push(enqueueSave(async () => {
+      try {
+        await fn(c);
+        if (get() === c) set(null);
+      } catch {
+        failed = true;
+        if (!get()) set(c);
+        const el = stateSel && $(stateSel);
+        if (el) el.textContent = '저장 실패 — 다시 저장해 주세요';
+      }
+    }));
+  };
+  attempt(() => docPending, (v) => { docPending = v; }, async (c) => {
+    await api('PUT', '/api/docs', c);
+    if (c.projectId === projectId && c.path === docPath) { docLoadedContent = c.content; docLoadedHash = ''; docDirty = false; updateDocState(); }
+  }, '#docState');
+  attempt(() => logPending, (v) => { logPending = v; }, async (c) => {
+    await api('PUT', '/api/logs', c);
+    const el = $('#logState'); if (el) el.textContent = '저장됨';
+  }, '#logState');
+  attempt(() => rulesPending, (v) => { rulesPending = v; }, async (c) => {
+    await api('PUT', '/api/docs', c);
+    const el = $('#rulesState'); if (el) el.textContent = '저장됨 — 다음 작업부터 전원에게 적용됩니다.';
+  }, '#rulesState');
+  attempt(() => globalPending, (v) => { globalPending = v; }, async (c) => {
+    await api('PUT', '/api/global-rules', c);
+    const el = $('#globalRulesState'); if (el) el.textContent = '저장됨';
+  }, '#globalRulesState');
+  await Promise.all(jobs);
+  if (failed) toast('저장에 실패했습니다. 내용은 유지했으니 서버 상태를 확인하고 다시 저장해 주세요.');
+  return !failed;
+}
 
+const openCards = new Set();
+let homeOpen = false, homeSig = '';
+function showHome(open) {
+  homeOpen = open;
+  try { sessionStorage.setItem('pr-view', JSON.stringify({ home: open, projectId })); } catch { /* 무시 */ }
+  $('#headerInfo').innerHTML = open ? '' : esc(project()?.name || '');
+  $('#homeView').style.display = open ? '' : 'none';
+  $('#mainView').style.display = open ? 'none' : '';
+  if (open) renderHome();
+}
+function renderHome() {
+  if (!S) return;
+  const cards = S.projects.map((p) => {
+    const tasks = S.tasks.filter((x) => x.projectId === p.id);
+    const done = tasks.filter((x) => x.status === '완료').length;
+    const review = tasks.filter((x) => x.status === '검수').length;
+    const msgs = S.messages.filter((x) => x.projectId === p.id);
+    const lastInfo = (S.lastMessages || {})[p.id] || (msgs.length ? msgs[msgs.length - 1] : null);
+    const last = lastInfo ? new Date(lastInfo.ts).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '없음';
+    const pct = tasks.length ? Math.round(done / tasks.length * 100) : 0;
+    const lastMsg = lastInfo ? String(lastInfo.text).replace(/\s+/g, ' ').slice(0, 90) : '아직 대화가 없습니다.';
+    return `<div class="projCard" data-proj="${p.id}">
+      <h3>${esc(p.name)}</h3>
+      <div class="meta">${p.figmaUrl ? 'Figma 연결됨' : 'Figma 미연결'} · 마지막 활동 ${last}</div>
+      <div class="preview">${esc(lastMsg)}</div>
+      <div class="projBar"><i style="width:${pct}%"></i></div>
+      <div class="meta" style="margin-top:8px">작업 ${tasks.length}개 · 완료 ${done} (${pct}%)${review ? ` · <span style="color:#ffd97a">검수 대기 ${review}</span>` : ''}</div>
+      <div class="row">
+        <button class="small" data-open="${p.id}">열기</button>
+        <button class="small ghost" data-rename="${p.id}">이름 변경</button>
+        <button class="small ghost" data-delproj="${p.id}" style="color:#ff9db0;border-color:#5a2f3a;margin-left:auto">삭제</button>
+      </div>
+    </div>`;
+  }).join('');
+  const prevScroll = $('#homeView').scrollTop;
+  const prevRules = $('#globalRulesText')?.value;
+  const ae = document.activeElement;
+  const keepHome = ae && ['homeNewProject', 'homeUserName', 'globalRulesText'].includes(ae.id)
+    ? { id: ae.id, value: ae.value, start: ae.selectionStart, end: ae.selectionEnd } : null;
+  const prevNewProject = $('#homeNewProject')?.value;
+  const prevUserName = $('#homeUserName')?.value;
+  const totalTasks = S.tasks.length;
+  const totalDone = S.tasks.filter((x) => x.status === '완료').length;
+  const totalReview = S.tasks.filter((x) => x.status === '검수').length;
+  const runningCount = Object.keys(S.running || {}).length;
+  $('#homeView').innerHTML = `<div class="homeWrap">
+    <div class="homeHead">
+      <div><h1>AI Paneldesk</h1><div class="sub">AI 프로젝트 룸 · ${esc(S.userName || '대현')}님의 작업 공간 · 프로젝트 ${S.projects.length}개</div></div>
+      <div class="homeName">
+        <div class="homeFigma"><span class="lbl">CLI 연결</span>${Object.entries({ chatgpt: 'ChatGPT', gemini: 'Gemini', grok: 'Grok', claude: 'Claude' }).map(([id, label]) => { const on = S.agents?.[id]?.installed; return `<span class="chip ${on ? 'g' : 'gray'}" data-cli-connect="${id}" title="${on ? 'CLI 설치됨 · 클릭하면 로그인 창 열기' : '클릭하면 설치 후 로그인까지 진행'}" style="cursor:pointer">${label} ${on ? '연결됨' : '미연결 · 설치·연결하기'}</span>`; }).join('')}</div>
+        <div class="nameRow"><span class="muted">사용자 이름</span><input id="homeUserName" value="${esc(S.userName || '대현')}" maxlength="30"><button class="ghost" id="homeSaveName">저장</button></div>
+      </div>
+    </div>
+    <div class="homeStats">
+      <div class="homeStat"><b>${totalTasks}</b><span>전체 작업</span></div>
+      <div class="homeStat"><b>${totalDone}</b><span>완료</span></div>
+      <div class="homeStat${totalReview ? ' warn' : ''}"><b>${totalReview}</b><span>검수 대기</span></div>
+      <div class="homeStat"><b>${runningCount}</b><span>실행 중 에이전트</span></div>
+    </div>
+    <div class="homeGrid">${cards}
+      <div class="projCard newCard">
+        <h3 style="color:#9aa3b5">새 프로젝트</h3>
+        <input id="homeNewProject" placeholder="프로젝트 이름">
+        <button id="homeAddProject">만들기</button>
+      </div>
+    </div>
+    <div class="homePanel">
+      <h2>전역 규칙 <span class="muted" id="globalRulesState" style="font-size:12px;font-weight:400"></span></h2>
+      <div class="muted">모든 프로젝트의 모든 에이전트에게 가장 먼저 적용됩니다. 입력하면 자동 저장됩니다.</div>
+      <textarea id="globalRulesText" rows="9" spellcheck="false" placeholder="- 규칙을 한 줄에 하나씩"></textarea>
+    </div>
+  </div>`;
+  if (prevNewProject) $('#homeNewProject').value = prevNewProject;
+  if (prevUserName !== undefined && document.activeElement?.id !== 'homeSaveName') $('#homeUserName').value = prevUserName;
+  if (keepHome) {
+    const el = document.getElementById(keepHome.id);
+    if (el) { el.value = keepHome.value; el.focus(); try { el.setSelectionRange(keepHome.start, keepHome.end); } catch { /* 무시 */ } }
+  }
+  const open = async (pid) => {
+    await flushPendingSaves(); projectId = pid; figmaEmbedUrl = '__reset__'; figmaDirty = false; showHome(false); render();
+    if (tab === 'doc') loadDocList(); if (tab === 'rules') loadRules(); if (tab === 'decisions') loadDecisions();
+  };
+  document.querySelectorAll('[data-proj]').forEach((c) => c.onclick = (e) => { if (!e.target.closest('button')) open(c.dataset.proj); });
+  document.querySelectorAll('[data-open]').forEach((b) => b.onclick = () => open(b.dataset.open));
+  document.querySelectorAll('[data-rename]').forEach((b) => b.onclick = async () => {
+    const cur = S.projects.find((x) => x.id === b.dataset.rename);
+    const name = prompt('프로젝트 이름', cur.name);
+    if (!name || !name.trim() || name.trim() === cur.name) return;
+    try {
+      await api('POST', `/api/projects/${cur.id}/rename`, { name: name.trim() });
+      toast('이름을 바꿨습니다.'); await refresh(); renderHome();
+    } catch (e) { toast(e.message); }
+  });
+  document.querySelectorAll('[data-delproj]').forEach((b) => b.onclick = async () => {
+    const cur = S.projects.find((x) => x.id === b.dataset.delproj);
+    if (!confirm(`'${cur.name}' 프로젝트를 삭제할까요?\n작업·대화 기록은 사라지고, 파일 폴더는 data/trash로 옮겨집니다.`)) return;
+    try {
+      await api('DELETE', `/api/projects/${cur.id}`);
+      if (projectId === cur.id) projectId = null;
+      toast('프로젝트를 삭제했습니다.'); await refresh(); renderHome();
+    } catch (e) { toast(e.message); }
+  });
+  $('#homeAddProject').onclick = async () => {
+    const name = $('#homeNewProject').value.trim(); if (!name) return;
+    try {
+      const j = await api('POST', '/api/projects', { name });
+      $('#homeNewProject').value = '';
+      projectId = j.project.id; figmaEmbedUrl = '__reset__';
+      await refresh(); open(projectId);
+    } catch (e) { toast(e.message); }
+  };
+  $('#homeSaveName').onclick = async () => {
+    const name = $('#homeUserName').value.trim(); if (!name) return;
+    try {
+      await api('POST', '/api/user/name', { name });
+      S.userName = name; renderHome(); toast(`이름을 '${name}'(으)로 바꿨습니다. 에이전트들도 이 이름으로 부릅니다.`);
+    } catch (e) { toast(e.message); }
+  };
+  $('#homeUserName').onkeydown = (e) => { if (e.key === 'Enter') $('#homeSaveName').click(); };
+  if (prevRules !== undefined) $('#globalRulesText').value = prevRules;
+  else {
+    globalLoading = true;
+    $('#globalRulesText').readOnly = true;
+    const req = ++globalReq;
+    api('GET', '/api/global-rules').then((j) => {
+      if (req !== globalReq) return;
+      globalLoading = false;
+      const el = $('#globalRulesText');
+      if (el) { el.value = j.content; el.readOnly = false; }
+    }).catch(() => { if (req === globalReq) { globalLoading = false; const el = $('#globalRulesText'); if (el) el.readOnly = false; } });
+  }
+  if (globalLoading) $('#globalRulesText').readOnly = true;
+  $('#homeView').scrollTop = prevScroll;
+  $('#globalRulesText').oninput = () => {
+    if (globalLoading) return;
+    $('#globalRulesState').textContent = '수정 중…';
+    globalPending = { content: $('#globalRulesText').value };
+    clearTimeout(grTimer);
+    grTimer = setTimeout(() => flushPendingSaves(), 1200);
+  };
+  $('#homeNewProject').onkeydown = (e) => { if (e.key === 'Enter') $('#homeAddProject').click(); };
+}
 function render() {
   if (!S) return;
+  if (homeOpen) {
+    const sig = JSON.stringify(S.projects.map((p) => [p.id, p.name, p.figmaUrl, (S.lastMessages || {})[p.id]?.ts || '']))
+      + JSON.stringify(S.tasks.map((t) => t.status))
+      + Object.keys(S.running || {}).length
+      + JSON.stringify(Object.values(S.agents || {}).map((a) => !!a.installed))
+      + (S.userName || '');
+    if (sig !== homeSig && !['homeNewProject','homeUserName','globalRulesText'].includes(document.activeElement?.id)) { homeSig = sig; renderHome(); }
+  }
   if (!projectId || !S.projects.some((p) => p.id === projectId)) projectId = S.projects[0].id;
+  const aeNow = document.activeElement;
+  const interacting = (root) => aeNow && aeNow.closest && aeNow.closest(root)
+    && (aeNow.tagName === 'SELECT' || aeNow.tagName === 'INPUT' || aeNow.tagName === 'TEXTAREA' || composing);
+  const skipAgents = interacting('#agents');
+  const skipBoard = interacting('#board');
   const sel = $('#projectSel');
-  sel.innerHTML = S.projects.map((p) => `<option value="${p.id}" ${p.id === projectId ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
-  // 에이전트
-  $('#agents').innerHTML = Object.entries(S.agents).map(([aid, a]) => {
+  const selSig = projectId + '|' + S.projects.map((p) => p.id + p.name).join(',');
+  if (selSig !== render._selSig) { render._selSig = selSig;
+    sel.innerHTML = S.projects.map((p) => `<option value="${p.id}" ${p.id === projectId ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
+  }
+  const runningCount = Object.keys(S.running || {}).length;
+  $('#headerInfo').innerHTML = homeOpen ? '' : `${esc(project()?.name || '')}${runningCount ? ` <span class="muted">· 실행 중 ${runningCount}명</span>` : ''}`;
+  // 에이전트: 시그니처가 바뀔 때만 다시 그리고, 조작 중이면 건너뛴다.
+  const agentsSig = JSON.stringify([S.agents, S.agentEnabled, S.agentRoles, S.agentModels, S.models, openAgent, usageLoading,
+    Object.fromEntries(Object.entries(S.running || {}).map(([a, r]) => [a, Math.floor((Date.now() - new Date(r.startedAt)) / 1000)])),
+    openAgent ? (S.usage || {})[openAgent] : null]);
+  if (!skipAgents && agentsSig !== render._agentsSig) { render._agentsSig = agentsSig; $('#agents').innerHTML = Object.entries(S.agents).map(([aid, a]) => {
     const run = S.running[aid];
     const enabled = !S.agentEnabled || S.agentEnabled[aid] !== false;
     const cls = run ? 'run' : (enabled && a.installed ? 'on' : '');
-    const status = !enabled ? '꺼짐 — 방송·멘션에서 제외됩니다'
-      : run ? `실행 중 — ${esc(run.label)}` : (a.installed ? '대기 중' : 'CLI 없음 (설치·로그인 확인 필요)');
+    const status = !enabled ? '꺼짐'
+      : run ? `실행 중 ${Math.floor((Date.now()-new Date(run.startedAt))/1000)}초` : (a.installed ? '대기 중' : 'CLI 없음');
     let detail = '';
     if (openAgent === aid) {
       const u = (S.usage || {})[aid];
@@ -224,17 +733,23 @@ function render() {
           + (!u.ok && u.error ? `<div class="muted">최근 조회 실패: ${esc(u.error)}</div>` : '');
       }
       detail = `<div class="agentDetail" data-detail="${aid}">
-        ${usageHtml}
+        <div class="row"><input class="grow" data-role-input="${aid}" value="${esc((S.agentRoles || {})[aid] || a.role)}" placeholder="역할" maxlength="60">
+        <button class="small" data-role-save="${aid}">역할 저장</button></div>
+        <div class="row" style="margin-top:7px"><select class="grow" data-model="${aid}">
+          ${((S.models || {})[aid] || [{id:'',label:'기본'}]).map((mo) => `<option value="${esc(mo.id)}" ${mo.id === ((S.agentModels || {})[aid] || '') ? 'selected' : ''}>${esc(mo.label)}</option>`).join('')}
+        </select></div>
+        <div style="margin-top:9px">${usageHtml}</div>
         <div class="row" style="margin-top:8px">
           <button class="small ghost" data-usage="${aid}">사용량 새로고침</button>
           <button class="small ${enabled ? 'ghost' : ''}" data-toggle="${aid}">${enabled ? '끄기' : '켜기'}</button>
         </div>
       </div>`;
     }
-    return `<div class="card agent ${enabled ? '' : 'off'}" data-agent="${aid}"><span class="dot ${cls}"></span><div class="grow"><b>${esc(a.name)}</b> <span class="muted">${esc(a.role)}</span><br><span class="muted">${status}</span>${detail}</div></div>`;
-  }).join('');
+    const cancelBtn = run ? `<button class="small ghost" data-cancel="${aid}" style="margin-top:6px;display:block">작업 취소</button>` : '';
+    return `<div class="card agent ${enabled ? '' : 'off'}" data-agent="${aid}"><span class="dot ${cls}"></span><div class="grow"><b>${esc(a.name)}</b> <span class="muted">${esc((S.agentRoles || {})[aid] || a.role)}</span> <span class="chip">${esc(((S.models || {})[aid] || []).find((x) => x.id === (S.agentModels || {})[aid])?.label || (S.agentModels || {})[aid] || '')}</span><br><span class="muted">${status}</span>${cancelBtn}${detail}</div></div>`;
+  }).join(''); }
   document.querySelectorAll('[data-agent]').forEach((card) => card.onclick = async (e) => {
-    if (e.target.closest('[data-detail]')) return;
+    if (e.target.closest('[data-detail]') || e.target.closest('[data-cancel]')) return;
     const aid = card.dataset.agent;
     openAgent = openAgent === aid ? null : aid;
     render();
@@ -243,6 +758,29 @@ function render() {
       try { const j = await api('POST', '/api/usage/refresh', { ids: [aid] }); S.usage = j.usage; } catch { /* 표시에서 안내 */ }
       usageLoading = false; render();
     }
+  });
+  document.querySelectorAll('[data-role-save]').forEach((b) => b.onclick = async () => {
+    const aid = b.dataset.roleSave;
+    const role = document.querySelector(`[data-role-input="${aid}"]`).value.trim();
+    const j = await api('POST', `/api/agents/${aid}/role`, { role });
+    S.agentRoles = S.agentRoles || {}; S.agentRoles[aid] = j.role;
+    toast(`${AGENT_LABEL[aid]} 역할: ${j.role}`);
+    render();
+  });
+  document.querySelectorAll('[data-role-input]').forEach((i) => i.onkeydown = (e) => {
+    if (e.key === 'Enter') document.querySelector(`[data-role-save="${i.dataset.roleInput}"]`).click();
+  });
+  document.querySelectorAll('[data-model]').forEach((sel) => sel.onchange = async () => {
+    const aid = sel.dataset.model;
+    const j = await api('POST', `/api/agents/${aid}/model`, { model: sel.value });
+    S.agentModels = S.agentModels || {}; S.agentModels[aid] = j.model;
+    toast(`${AGENT_LABEL[aid]} 모델: ${sel.options[sel.selectedIndex].text}`);
+    render();
+  });
+  document.querySelectorAll('[data-cancel]').forEach((b) => b.onclick = async () => {
+    await api('POST', `/api/agents/${b.dataset.cancel}/cancel`, {});
+    toast('취소 요청을 보냈습니다.');
+    setTimeout(refresh, 800);
   });
   document.querySelectorAll('[data-usage]').forEach((b) => b.onclick = async () => {
     usageLoading = true; render();
@@ -256,54 +794,83 @@ function render() {
     toast(`${AGENT_LABEL[aid]}을(를) ${enabled ? '껐습니다. 방송·멘션에서 제외됩니다.' : '켰습니다.'}`);
     refresh();
   });
-  // 보드
+  // 보드 (조작 중이면 다시 그리지 않음)
   const tasks = S.tasks.filter((t) => t.projectId === projectId);
-  const chipCls = { '대기': 'gray', '진행 중': 'y', '검수': 'r', '완료': 'g' };
+  const boardSig = projectId + '|' + JSON.stringify(tasks) + '|' + JSON.stringify(S.queue || {});
+  if (!skipBoard && boardSig !== render._boardSig) { render._boardSig = boardSig;
+  const chipCls = { '대기': 'gray', '진행 중': 'y', '검수': 'p', '완료': 'g' };
   $('#board').innerHTML = S.statuses.map((st) => {
     const list = tasks.filter((t) => t.status === st);
     if (!list.length) return '';
     return `<h2>${st} (${list.length})</h2>` + list.map((t) => `
-    <div class="card">
-      <div class="title">${esc(t.title)}</div>
-      ${t.desc ? `<div class="muted">${esc(t.desc)}</div>` : ''}
-      <div style="margin-top:5px">
-        <span class="chip">${esc({design:'디자인',doc:'문서',research:'리서치',review:'검수'}[t.kind] || t.kind)}</span>
-        <span class="chip">담당 ${esc(AGENT_LABEL[t.assignee] || t.assignee)}</span>
-        ${t.reviewer ? `<span class="chip r">검수 ${esc(AGENT_LABEL[t.reviewer] || t.reviewer)}</span>` : ''}
-        <span class="chip ${chipCls[t.status]}">${esc(t.status)}</span>
+    <div class="flip ${openCards.has(t.id) ? 'open' : ''}" data-card="${t.id}" data-status="${esc(t.status)}" data-queued="${t.queued && t.status !== '진행 중' ? '1' : ''}">
+      <div class="flipInner">
+        <div class="card task face front">
+          <div class="title">${esc(t.title)}</div>
+          ${t.desc ? `<div class="muted desc">${esc(t.desc)}</div>` : ''}
+          <div class="taskChips">
+            <span class="chip kind">${esc({design:'디자인',doc:'문서',research:'리서치',review:'검수'}[t.kind] || t.kind)}</span>
+            <span class="chip who">담당 ${esc(agentLabel(t.assignee))}</span>
+            ${t.reviewer ? `<span class="chip p">검수 ${esc(agentLabel(t.reviewer))}</span>` : ''}
+            ${t.queued && t.status !== '진행 중' ? '<span class="chip y queued">실행 대기</span>' : ''}
+            <span class="chip status ${chipCls[t.status]}">${esc(t.status)}</span>
+          </div>
+          <div class="cardBtns main">
+            <button class="small" data-run="${t.id}" ${t.queued || t.status === '진행 중' ? 'disabled' : ''}>실행</button>
+            <select data-status="${t.id}">${S.statuses.map((x) => `<option ${x === t.status ? 'selected' : ''}>${x}</option>`).join('')}</select>
+            <span class="spacer"></span>
+            <button class="small ghost" data-dup="${t.id}" title="같은 제목·설명·담당·검수자로 복제">복제</button>
+            <button class="small danger" data-del="${t.id}">삭제</button>
+          </div>
+          ${t.status === '검수' ? `<div class="cardBtns">
+            <button class="small" data-approve="${t.id}">검수 승인</button>
+            <button class="small ghost" data-changes="${t.id}">수정 요청</button>
+          </div>` : ''}
+        </div>
+        <div class="card task face back">
+          <div class="title">${esc(t.title)}</div>
+          <div class="result">${t.result ? esc(t.result) : '아직 결과 없음'}</div>
+          ${t.review ? `<div class="review"><b>검수 ${esc(t.reviewer ? agentLabel(t.reviewer) : '')}</b><br>${esc(t.review)}</div>` : ''}
+        </div>
       </div>
-      <div class="row" style="margin-top:8px">
-        <button class="small" data-run="${t.id}" ${S.running[t.assignee] ? 'disabled' : ''}>실행</button>
-        <select data-status="${t.id}">${S.statuses.map((s) => `<option ${s === t.status ? 'selected' : ''}>${s}</option>`).join('')}</select>
-        ${t.result ? `<button class="small ghost" data-result="${t.id}">결과 보기</button>` : ''}
-      </div>
-      ${t.status === '검수' ? `<div class="row" style="margin-top:7px">
-        <button class="small" data-approve="${t.id}">검수 승인</button>
-        <button class="small ghost" data-changes="${t.id}">수정 요청</button>
-      </div>` : ''}
-      <div class="muted" id="result-${t.id}" style="display:none;margin-top:8px;white-space:pre-wrap">${esc(t.result)}</div>
     </div>`).join('');
-  }).join('') || '<div class="muted">작업이 없습니다. 위에서 추가하세요.</div>';
+  }).join('') || '<div class="muted">작업 없음</div>';
+  }
   // 대화
   const msgs = S.messages.filter((m) => m.projectId === projectId);
   const chat = $('#chat');
   const nearBottom = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 120;
+  const mdLite = (t) => {
+    const blocks = [];
+    let h = esc(t).replace(/```[a-zA-Z0-9_-]*\n?([\s\S]*?)```/g, (_, code) => { blocks.push(`<pre><code>${code.replace(/\n$/, '')}</code></pre>`); return '\u0001' + (blocks.length - 1) + '\u0001'; });
+    h = h.replace(/`([^`\n]+)`/g, (_, code) => { blocks.push(`<code>${code}</code>`); return '\u0001' + (blocks.length - 1) + '\u0001'; });
+    h = h.replace(/\*\*([^\*\n]+)\*\*/g, '<b>$1</b>');
+    h = h.replace(/(https?:\/\/[^\s<]+)/g, (u) => {
+      const trail = u.match(/[).,!?]+$/)?.[0] || '';
+      const url = trail ? u.slice(0, -trail.length) : u;
+      return `<a href="${url}" target="_blank" rel="noopener">${url}</a>${trail}`;
+    });
+    return h.replace(/\u0001(\d+)\u0001/g, (_, i) => blocks[+i]);
+  };
+  const chatSig = msgs.length + ':' + (msgs[msgs.length - 1]?.id || '') + ':' + projectId;
+  if (chatSig !== render._chatSig) { render._chatSig = chatSig;
+  const prevTop = chat.scrollTop;
   chat.innerHTML = msgs.map((m) => {
-    const who = m.role === 'user' ? '대현' : m.role === 'agent' ? (AGENT_LABEL[m.agent] || m.agent) : '시스템';
-    return `<div class="msg ${m.role}"><div class="who">${esc(who)}</div><div class="body">${esc(m.text)}</div></div>`;
+    const who = m.role === 'user' ? (S.userName || '대현') : m.role === 'agent' ? agentLabel(m.agent) : '시스템';
+    const time = m.ts ? new Date(m.ts).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' }) : '';
+    const cls = m.role === 'agent' ? `agent a-${m.agent}` : m.role;
+    return `<div class="msg ${cls}"><div class="who">${esc(who)}</div><div class="bubbleRow"><div class="body">${mdLite(m.text)}</div><time>${time}</time></div></div>`;
   }).join('');
-  if (nearBottom) chat.scrollTop = chat.scrollHeight;
+  chat.scrollTop = nearBottom ? chat.scrollHeight : prevTop;
+  }
   // Figma MCP 연결 상태 안내
   const fm = S.figmaMcp || {};
-  $('#figmaMcpNotice').innerHTML = fm.connected
-    ? '<span class="chip g">Codex-Figma MCP 연결됨</span> <span class="muted">디자인 작업을 실행하면 담당 에이전트(ChatGPT·Gemini·Grok)가 캔버스를 직접 수정합니다.</span>'
-    : `<div class="card" style="border-color:#5a4a1f"><b>Codex에 Figma가 아직 연결되지 않았습니다.</b>
-       <div class="muted" style="margin-top:4px">ChatGPT 웹/앱의 Figma 연결은 이 프로그램이 가져올 수 없어, 이 컴퓨터의 Codex에도 한 번 더 연결해야 합니다.
-       패키지 폴더의 <b>4-Figma-연결하기.bat</b>을 실행하면 브라우저에서 Figma 승인 화면이 열립니다. 승인 후 이 화면을 새로고침하세요.
-       연결 전에도 아래 임베드로 캔버스를 보는 것은 가능합니다.</div></div>`;
+  const fa = fm.agents || { chatgpt: fm.connected };
+  $('#figmaMcpNotice').innerHTML = '<span class="lbl">Figma 연결</span>' + Object.entries({ chatgpt: 'ChatGPT', gemini: 'Gemini', grok: 'Grok', claude: 'Claude' })
+    .map(([id, label]) => `<span class="chip ${fa[id] ? 'g' : 'gray'}" data-figma-connect="${id}" title="${fa[id] ? '연결됨' : '클릭해서 연결하기'}" style="cursor:pointer">${label} ${fa[id] ? '연결됨' : '미연결 · 연결하기'}</span>`).join('');
   // Figma
   const p = project();
-  if (document.activeElement !== $('#figmaUrl')) $('#figmaUrl').value = p.figmaUrl || '';
+  if (document.activeElement !== $('#figmaUrl') && !figmaDirty) $('#figmaUrl').value = p.figmaUrl || '';
   const embed = p.figma?.embedUrl || '';
   const open = $('#openFigma');
   open.style.display = p.figma ? '' : 'none';
@@ -313,26 +880,32 @@ function render() {
   // Figma 임베드는 파일과 실시간 동기화되므로 새로고침하지 않는다 (깜빡임 방지).
   const anyRunning = Object.keys(S.running).length > 0;
   const live = $('#liveState');
-  live.innerHTML = anyRunning && figmaEmbedUrl
-    ? '<span class="liveDot"></span>에이전트 작업 중 — 캔버스에 실시간 반영됩니다'
-    : (figmaEmbedUrl ? '캔버스 변경은 새로고침 없이 실시간으로 보입니다.' : '');
+  live.innerHTML = anyRunning ? '<span class="liveDot"></span>작업 중' : '';
   document.querySelectorAll('[data-run]').forEach((b) => b.onclick = async () => {
     try { await api('POST', `/api/tasks/${b.dataset.run}/run`); toast('실행을 시작했습니다.'); refresh(); }
     catch (e) { toast(e.message); }
   });
   document.querySelectorAll('[data-status]').forEach((s) => s.onchange = async () => {
-    await api('PATCH', `/api/tasks/${s.dataset.status}`, { status: s.value }); refresh();
+    try { await api('PATCH', `/api/tasks/${s.dataset.status}`, { status: s.value }); }
+    catch (e) { toast(e.message); }
+    refresh();
   });
-  document.querySelectorAll('[data-result]').forEach((b) => b.onclick = () => {
-    const el = document.getElementById('result-' + b.dataset.result);
-    el.style.display = el.style.display === 'none' ? '' : 'none';
+  document.querySelectorAll('[data-card]').forEach((c) => c.onclick = (e) => {
+    if (e.target.closest('button,select,input,a')) return;
+    const id = c.dataset.card;
+    openCards.has(id) ? openCards.delete(id) : openCards.add(id);
+    c.classList.toggle('open', openCards.has(id));
   });
   document.querySelectorAll('[data-approve]').forEach((b) => b.onclick = async () => {
-    await api('POST', `/api/tasks/${b.dataset.approve}/review`, { action: 'approve' }); toast('승인했습니다. 결정 기록에 남겼습니다.'); refresh();
+    try { await api('POST', `/api/tasks/${b.dataset.approve}/review`, { action: 'approve' }); toast('승인했습니다. 결정 기록에 남겼습니다.'); }
+    catch (e) { toast(e.message); }
+    refresh();
   });
   document.querySelectorAll('[data-changes]').forEach((b) => b.onclick = async () => {
-    const note = prompt('수정 요청 내용을 적어 주세요. (결정 기록에 남습니다)') || '';
-    await api('POST', `/api/tasks/${b.dataset.changes}/review`, { action: 'changes', note }); refresh();
+    const note = prompt('수정 요청 내용을 적어 주세요. 담당 에이전트가 다시 실행됩니다.') || '';
+    try { await api('POST', `/api/tasks/${b.dataset.changes}/review`, { action: 'changes', note }); toast('수정 요청을 보내 담당 에이전트를 다시 실행했습니다.'); }
+    catch (e) { toast(e.message); }
+    refresh();
   });
 }
 function drawFigma(bust) {
@@ -343,79 +916,282 @@ function drawFigma(bust) {
     return;
   }
   const src = figmaEmbedUrl + (bust ? `&refresh=${Date.now()}` : '');
-  wrap.innerHTML = `<iframe id="figmaFrame" src="${esc(src)}" allowfullscreen></iframe>`;
+  wrap.innerHTML = `<iframe id="figmaFrame" src="${esc(src)}" allowfullscreen allow="clipboard-write; fullscreen"></iframe>`;
 }
 async function refresh() {
-  try { S = await api('GET', '/api/state'); render(); } catch { /* 서버 재시작 중 */ }
+  // 폴링을 멈추지 않는다. 대신 조작 중인 드롭다운·역할 입력칸의 값과 포커스를
+  // 다시 그린 뒤 복원한다 (열린 선택 목록은 닫힐 수 있지만 상태 갱신은 계속된다).
+  const ae = document.activeElement;
+  let keep = null;
+  if (ae && ae.tagName === 'SELECT') {
+    keep = { sel: ae.id ? `#${ae.id}` : (ae.dataset.status ? `[data-status="${ae.dataset.status}"]` : ae.dataset.model ? `[data-model="${ae.dataset.model}"]` : null), value: ae.value };
+  } else if (ae && ae.dataset && ae.dataset.roleInput) {
+    keep = { sel: `[data-role-input="${ae.dataset.roleInput}"]`, value: ae.value, caret: ae.selectionStart };
+  }
+  try {
+    S = await api('GET', '/api/state'); render(); checkDocExternal();
+    if (keep && keep.sel) {
+      const el = document.querySelector(keep.sel);
+      if (el && document.activeElement !== el) {
+        if ([...el.options || []].some((o) => o.value === keep.value) || el.tagName === 'INPUT') el.value = keep.value;
+        el.focus();
+        if (keep.caret !== undefined && el.setSelectionRange) { try { el.setSelectionRange(keep.caret, keep.caret); } catch { /* 무시 */ } }
+      }
+    }
+  } catch (e) {
+    if (e.status === 403 && !authToastShown) {
+      authToastShown = true;
+      toast('세션이 만료됐습니다. 페이지를 새로고침해 주세요.');
+    }
+    /* 그 외는 서버 재시작 중일 수 있어 조용히 재시도 */
+  }
+}
+function mdInline(t) {
+  return t.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\*([^*]+)\*/g, '<i>$1</i>')
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
 }
 function md(text) {
-  const lines = esc(text).split('\n'); const out = []; let inTable = false;
+  const lines = esc(text).split('\n'); const out = [];
+  let list = null, table = false, para = [], code = null;
+  const flushPara = () => { if (para.length) { out.push(`<p>${para.map(mdInline).join('<br>')}</p>`); para = []; } };
+  const closeList = () => { if (list) { out.push(`</${list}>`); list = null; } };
+  const closeTable = () => { if (table) { out.push('</table>'); table = false; } };
   for (const raw of lines) {
-    const line = raw
-      .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>')
-      .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+    const line = raw;
+    if (code !== null) {
+      if (/^```/.test(line.trim())) { out.push(`<pre><code>${code.join('\n')}</code></pre>`); code = null; }
+      else code.push(line);
+      continue;
+    }
+    if (/^```/.test(line.trim())) { flushPara(); closeList(); closeTable(); code = []; continue; }
     if (/^\|.*\|$/.test(line.trim())) {
       if (/^[|:\- ]+$/.test(line.trim())) continue;
-      const cells = line.trim().replace(/^\||\|$/g, '').split('|').map((c) => `<td>${c.trim()}</td>`).join('');
-      if (!inTable) { out.push('<table>'); inTable = true; }
+      flushPara(); closeList();
+      const cells = line.trim().replace(/^\||\|$/g, '').split('|').map((c) => `<td>${mdInline(c.trim())}</td>`).join('');
+      if (!table) { out.push('<table>'); table = true; }
       out.push(`<tr>${cells}</tr>`); continue;
     }
-    if (inTable) { out.push('</table>'); inTable = false; }
-    if (/^### /.test(line)) out.push(`<h3>${line.slice(4)}</h3>`);
-    else if (/^## /.test(line)) out.push(`<h2>${line.slice(3)}</h2>`);
-    else if (/^# /.test(line)) out.push(`<h1>${line.slice(2)}</h1>`);
-    else if (/^---+$/.test(line.trim())) out.push('<hr>');
-    else if (/^&gt; /.test(line)) out.push(`<blockquote>${line.slice(5)}</blockquote>`);
-    else if (/^- \[x\] /i.test(line)) out.push(`☑ ${line.slice(6)}<br>`);
-    else if (/^- \[ \] /.test(line)) out.push(`☐ ${line.slice(6)}<br>`);
-    else if (/^- /.test(line)) out.push(`• ${line.slice(2)}<br>`);
-    else if (/^\d+\. /.test(line)) out.push(`${line}<br>`);
-    else out.push(line ? `${line}<br>` : '<br>');
+    closeTable();
+    const h = line.match(/^(#{1,3}) (.*)$/);
+    const chk = line.match(/^- \[( |x)\] (.*)$/i);
+    const ul = line.match(/^- (.*)$/);
+    const ol = line.match(/^\d+\. (.*)$/);
+    if (h) { flushPara(); closeList(); out.push(`<h${h[1].length}>${mdInline(h[2])}</h${h[1].length}>`); }
+    else if (/^---+$/.test(line.trim())) { flushPara(); closeList(); out.push('<hr>'); }
+    else if (/^&gt; /.test(line)) { flushPara(); closeList(); out.push(`<blockquote>${mdInline(line.slice(5))}</blockquote>`); }
+    else if (chk) {
+      flushPara(); if (list !== 'ul') { closeList(); out.push('<ul>'); list = 'ul'; }
+      out.push(`<li data-check="${chk[1].toLowerCase() === 'x' ? 1 : 0}">${chk[1].toLowerCase() === 'x' ? '☑' : '☐'} ${mdInline(chk[2])}</li>`);
+    }
+    else if (ul) { flushPara(); if (list !== 'ul') { closeList(); out.push('<ul>'); list = 'ul'; } out.push(`<li>${mdInline(ul[1])}</li>`); }
+    else if (ol) { flushPara(); if (list !== 'ol') { closeList(); out.push('<ol>'); list = 'ol'; } out.push(`<li>${mdInline(ol[1])}</li>`); }
+    else if (!line.trim()) { flushPara(); closeList(); }
+    else para.push(line);
   }
-  if (inTable) out.push('</table>');
-  return out.join('');
+  if (code !== null) out.push(`<pre><code>${code.join('\n')}</code></pre>`);
+  flushPara(); closeList(); closeTable();
+  return out.join('') || '<p></p>';
+}
+function inlineMd(node) {
+  let out = '';
+  for (const n of node.childNodes) {
+    if (n.nodeType === 3) out += n.textContent;
+    else if (n.nodeType === 1) {
+      const tag = n.tagName.toLowerCase();
+      if (tag === 'br') out += '\n';
+      else if (tag === 'b' || tag === 'strong') out += `**${inlineMd(n)}**`;
+      else if (tag === 'i' || tag === 'em') out += `*${inlineMd(n)}*`;
+      else if (tag === 'code') out += '`' + n.textContent + '`';
+      else if (tag === 's' || tag === 'del' || tag === 'strike') out += `~~${inlineMd(n)}~~`;
+      else if (tag === 'img') out += `![${n.getAttribute('alt') || ''}](${n.getAttribute('src') || ''})`;
+      else if (tag === 'a') out += `[${inlineMd(n)}](${n.getAttribute('href') || ''})`;
+      else out += inlineMd(n);
+    }
+  }
+  return out;
+}
+function htmlToMd(rootEl) {
+  const blocks = [];
+  const walk = (el) => {
+    for (const n of el.childNodes) {
+      if (n.nodeType === 3) { if (n.textContent.trim()) blocks.push(n.textContent.trim()); continue; }
+      if (n.nodeType !== 1) continue;
+      const tag = n.tagName.toLowerCase();
+      if (/^h[1-6]$/.test(tag)) blocks.push('#'.repeat(+tag[1]) + ' ' + inlineMd(n).trim());
+      else if (tag === 'p' || tag === 'div') { const t = inlineMd(n).trim(); if (t) blocks.push(t); }
+      else if (tag === 'ul' || tag === 'ol') {
+        const items = [...n.children].map((li, i) => {
+          const raw = inlineMd(li).trim();
+          const txt = raw.replace(/^[☑☐]\s*/, '').trim();
+          // 사용자가 ☐/☑ 글자를 직접 바꿨으면 그쪽을 우선한다.
+          const checked = raw.startsWith('☑') ? true : raw.startsWith('☐') ? false
+            : (li.dataset.check !== undefined ? li.dataset.check === '1' : null);
+          if (checked !== null) return `- [${checked ? 'x' : ' '}] ${txt}`;
+          return (tag === 'ol' ? `${i + 1}. ` : '- ') + txt;
+        });
+        blocks.push(items.join('\n'));
+      }
+      else if (tag === 'blockquote') blocks.push('> ' + inlineMd(n).trim());
+      else if (tag === 'pre') blocks.push('```\n' + n.textContent.replace(/\n$/, '') + '\n```');
+      else if (tag === 'hr') blocks.push('---');
+      else if (tag === 'table') {
+        const rows = [...n.querySelectorAll('tr')].map((tr) => '| ' + [...tr.children].map((c) => inlineMd(c).trim()).join(' | ') + ' |');
+        if (rows.length) { const cols = rows[0].split('|').length - 2; rows.splice(1, 0, '|' + '---|'.repeat(cols)); }
+        blocks.push(rows.join('\n'));
+      }
+      else walk(n);
+    }
+  };
+  walk(rootEl);
+  return blocks.join('\n\n') + '\n';
+}
+let docLoadedContent = '', docLoadedHash = '', docSaveTimer = null, docRisky = false;
+const DOC_RISKY_RE = /!\[|^#{4,6}\s|~~|\[\^|^(?:\s{2,}|\t+)(?:[-*+]|\d+\.)\s/m;
+function docIsRisky(content) {
+  // 코드 블록·인라인 코드 안의 ~~ 등은 변환 손실이 아니므로 판정에서 제외한다.
+  const stripped = String(content).replace(/^```[\s\S]*?^```/gm, '').replace(/`[^`\n]*`/g, '');
+  return DOC_RISKY_RE.test(stripped);
+}
+function markDocRisky(content) {
+  docRisky = docIsRisky(content);
+  $('#docEdit').contentEditable = docRisky ? 'false' : 'true';
+  if (docRisky) toast('이 문서는 이미지·각주 등 편집기로 변환하면 사라지는 요소가 있어 편집기에서는 읽기 전용입니다. 원본 보기에서 수정해 주세요.');
+}
+function docContent() { return docView === 'source' ? $('#docText').value : htmlToMd($('#docEdit')); }
+function buildToc() {
+  const heads = [...$('#docEdit').querySelectorAll('h1,h2,h3')];
+  $('#docToc').innerHTML = heads.map((h, i) => `<div class="lv${h.tagName[1]}" data-toc="${i}">${esc(h.textContent)}</div>`).join('');
+  document.querySelectorAll('[data-toc]').forEach((d) => d.onclick = () => heads[+d.dataset.toc].scrollIntoView({ behavior: 'smooth', block: 'start' }));
+}
+let docLoadDepth = 0;
+function setDocLoading(on) {
+  docLoadDepth = Math.max(0, docLoadDepth + (on ? 1 : -1));
+  docLoading = docLoadDepth > 0;
+  $('#docText').readOnly = docLoading;
+  $('#saveDoc').disabled = docLoading;
+  if (docLoading) $('#docEdit').contentEditable = 'false';
+  else if (!docRisky) $('#docEdit').contentEditable = 'true';
 }
 async function loadDocList() {
-  const { files } = await api('GET', `/api/docs/list?projectId=${projectId}`);
-  $('#docSel').innerHTML = files.map((f) => `<option ${f === docPath ? 'selected' : ''}>${esc(f)}</option>`).join('');
-  if (!files.includes(docPath)) docPath = files[0] || 'brief.md';
-  await loadDoc();
+  const req = ++docListReq; const pid = projectId;
+  setDocLoading(true);
+  try {
+    const { files } = await api('GET', `/api/docs/list?projectId=${pid}`);
+    if (req !== docListReq || pid !== projectId) return;
+    $('#docSel').innerHTML = files.map((f) => `<option ${f === docPath ? 'selected' : ''}>${esc(f)}</option>`).join('');
+    if (!files.includes(docPath)) docPath = files[0] || 'brief.md';
+    await loadDoc();
+  } catch (e) { if (req === docListReq) toast(e.message); }
+  finally { if (req === docListReq) setDocLoading(false); }
 }
 async function loadDoc() {
-  const j = await api('GET', `/api/docs?projectId=${projectId}&path=${encodeURIComponent(docPath)}`);
-  $('#docText').value = j.content; docDirty = false;
-  $('#docPreview').innerHTML = md(j.content);
-  updateDocState();
+  const req = ++docReq; const pid = projectId; const path = docPath;
+  setDocLoading(true);
+  try {
+    const j = await api('GET', `/api/docs?projectId=${pid}&path=${encodeURIComponent(path)}`);
+    if (req !== docReq || pid !== projectId || path !== docPath) return;
+    docLoadedContent = j.content; docLoadedHash = j.hash || ''; docDirty = false;
+    markDocRisky(j.content);
+    $('#docText').value = j.content;
+    $('#docEdit').innerHTML = md(j.content);
+    $('#docBanner').style.display = 'none';
+    buildToc(); updateDocState();
+  } catch (e) { if (req === docReq) toast(e.message); }
+  finally { if (req === docReq) setDocLoading(false); }
 }
 function updateDocState() {
-  const v = $('#docText').value;
-  $('#docState').textContent = `${docDirty ? '수정됨 · ' : ''}${v.length}자`;
-  if (docView !== 'edit') $('#docPreview').innerHTML = md(v);
+  $('#docState').textContent = docDirty ? '수정 중…' : '저장됨';
 }
 function applyDocView() {
-  const grid = $('#docGrid'), pv = $('#docPreview'), tx = $('#docText');
-  grid.classList.toggle('split', docView === 'split');
-  pv.style.display = docView === 'edit' ? 'none' : '';
-  tx.style.display = docView === 'preview' ? 'none' : '';
-  $('#viewMode').textContent = { edit: '분할 보기', split: '미리보기', preview: '편집' }[docView];
-  updateDocState();
+  const src = docView === 'source';
+  if (src) { if (!docRisky) $('#docText').value = htmlToMd($('#docEdit')); }
+  else { $('#docEdit').innerHTML = md($('#docText').value); markDocRisky($('#docText').value); buildToc(); }
+  $('#docEdit').style.display = src ? 'none' : '';
+  $('#docText').style.display = src ? '' : 'none';
+  $('#docToc').style.display = src ? 'none' : '';
+  $('#docGrid').style.gridTemplateColumns = src ? '1fr' : '170px 1fr';
+  $('#viewMode').textContent = src ? '편집기로' : '원본 보기';
 }
-async function saveDoc() {
-  await api('PUT', '/api/docs', { projectId, path: docPath, content: $('#docText').value });
-  docDirty = false; updateDocState(); toast('저장했습니다.');
+async function saveDoc(silent) {
+  if (docLoading) return;
+  if (docRisky && docView !== 'source') { toast('이 문서는 원본 보기에서 수정해 주세요.'); return; }
+  docPending = { projectId, path: docPath, content: docContent() };
+  docDirty = true; updateDocState();
+  const ok = await flushPendingSaves();
+  if (ok && !silent) toast('저장했습니다.');
+}
+function queueAutoSave() {
+  if (docLoading) return;
+  if (docRisky && docView !== 'source') return;
+  docPending = { projectId, path: docPath, content: docContent() };
+  docDirty = true; updateDocState();
+  clearTimeout(docSaveTimer);
+  docSaveTimer = setTimeout(() => flushPendingSaves(), 1500);
+}
+async function checkDocExternal() {
+  if (tab !== 'doc' || !projectId || docLoading) return;
+  const req = ++externalReq; const pid = projectId; const path = docPath;
+  try {
+    // 전문을 3초마다 받지 않고 해시만 비교한다. 바뀐 경우에만 전문을 가져온다.
+    const meta = await api('GET', `/api/docs/meta?projectId=${pid}&path=${encodeURIComponent(path)}`);
+    if (req !== externalReq || pid !== projectId || path !== docPath || docLoading) return;
+    if (meta.hash && meta.hash === docLoadedHash) return;
+    const j = await api('GET', `/api/docs?projectId=${pid}&path=${encodeURIComponent(path)}`);
+    if (req !== externalReq || pid !== projectId || path !== docPath || docLoading) return;
+    if (j.content === docLoadedContent) { docLoadedHash = j.hash || meta.hash || ''; return; }
+    if (docDirty || document.activeElement === $('#docEdit') || document.activeElement === $('#docText')) {
+      $('#docBanner').style.display = '';
+      return;
+    }
+    const before = new Set([...$('#docEdit').children].map((c) => c.textContent.trim()));
+    docLoadedContent = j.content; docLoadedHash = j.hash || '';
+    markDocRisky(j.content);
+    $('#docText').value = j.content;
+    $('#docEdit').innerHTML = md(j.content);
+    buildToc();
+    [...$('#docEdit').children].forEach((c) => {
+      if (c.textContent.trim() && !before.has(c.textContent.trim())) {
+        c.classList.add('changed');
+        setTimeout(() => c.classList.remove('changed'), 2600);
+      }
+    });
+    toast('에이전트 수정이 반영됐습니다.');
+  } catch { /* 문서 없음 등 */ }
 }
 async function loadRules() {
-  const j = await api('GET', `/api/docs?projectId=${projectId}&path=rules.md`);
-  $('#rulesText').value = j.content;
-  $('#rulesState').textContent = 'rules.md 불러옴';
+  const req = ++rulesReq; const pid = projectId;
+  rulesLoading = true; $('#rulesText').readOnly = true;
+  try {
+    const j = await api('GET', `/api/docs?projectId=${pid}&path=rules.md`);
+    if (req !== rulesReq || pid !== projectId) return;
+    $('#rulesText').value = j.content;
+    $('#rulesState').textContent = '';
+  } catch (e) { if (req === rulesReq) toast(e.message); }
+  finally { if (req === rulesReq) { rulesLoading = false; $('#rulesText').readOnly = false; } }
 }
+let logKind = 'progress', logTimer = null;
 async function loadDecisions() {
-  const j = await api('GET', `/api/docs?projectId=${projectId}&path=decisions.md`);
-  $('#decisionsView').innerHTML = `<div id="docPreview">${md(j.content)}</div>`;
+  document.querySelectorAll('.logTab').forEach((b) => b.classList.toggle('on', b.dataset.kind === logKind));
+  const req = ++logReq; const pid = projectId; const kind = logKind;
+  logLoading = true; $('#logText').readOnly = true;
+  try {
+    const j = await api('GET', `/api/logs?projectId=${pid}&kind=${kind}`);
+    if (req !== logReq || pid !== projectId || kind !== logKind) return;
+    $('#logText').value = j.content; $('#logState').textContent = '';
+  } catch (e) { if (req === logReq) toast(e.message); }
+  finally { if (req === logReq) { logLoading = false; $('#logText').readOnly = false; } }
 }
-
+document.querySelectorAll('.logTab').forEach((b) => b.onclick = async () => { await flushPendingSaves(); logKind = b.dataset.kind; loadDecisions(); });
+$('#logText').addEventListener('input', () => {
+  if (logLoading) return;
+  $('#logState').textContent = '수정 중…';
+  logPending = { projectId, kind: logKind, content: $('#logText').value };
+  clearTimeout(logTimer);
+  logTimer = setTimeout(() => flushPendingSaves(), 1200);
+});
 // 이벤트
-document.querySelectorAll('.tab').forEach((t) => t.onclick = () => {
+document.querySelectorAll('.tab').forEach((t) => t.onclick = async () => { await flushPendingSaves();
   tab = t.dataset.tab;
   document.querySelectorAll('.tab').forEach((x) => x.classList.toggle('on', x === t));
   for (const name of ['design', 'doc', 'rules', 'decisions']) $('#pane-' + name).style.display = name === tab ? '' : 'none';
@@ -423,11 +1199,16 @@ document.querySelectorAll('.tab').forEach((t) => t.onclick = () => {
   if (tab === 'rules') loadRules();
   if (tab === 'decisions') loadDecisions();
 });
-$('#projectSel').onchange = (e) => { projectId = e.target.value; figmaEmbedUrl = '__reset__'; render(); if (tab === 'doc') loadDocList(); if (tab === 'rules') loadRules(); };
+$('#logoHome').onclick = async () => { await flushPendingSaves(); showHome(true); };
+$('#projectSel').onchange = async (e) => { await flushPendingSaves(); projectId = e.target.value; figmaEmbedUrl = '__reset__'; figmaDirty = false; render(); if (tab === 'doc') loadDocList(); if (tab === 'rules') loadRules(); if (tab === 'decisions') loadDecisions(); };
 $('#addProject').onclick = async () => {
   const name = $('#newProject').value.trim(); if (!name) return;
-  const j = await api('POST', '/api/projects', { name });
-  $('#newProject').value = ''; projectId = j.project.id; figmaEmbedUrl = '__reset__'; refresh();
+  try {
+    const j = await api('POST', '/api/projects', { name });
+    $('#newProject').value = ''; projectId = j.project.id; figmaEmbedUrl = '__reset__'; figmaDirty = false;
+    await refresh();
+    if (tab === 'doc') loadDocList(); if (tab === 'rules') loadRules(); if (tab === 'decisions') loadDecisions();
+  } catch (e) { toast(e.message); }
 };
 $('#addTask').onclick = async () => {
   try {
@@ -438,50 +1219,138 @@ $('#addTask').onclick = async () => {
     $('#taskTitle').value = ''; $('#taskDesc').value = ''; refresh();
   } catch (e) { toast(e.message); }
 };
+$('#figmaUrl').addEventListener('input', () => { figmaDirty = true; });
 $('#saveFigma').onclick = async () => {
   try {
     await api('POST', `/api/projects/${projectId}/figma`, { url: $('#figmaUrl').value });
+    figmaDirty = false;
     figmaEmbedUrl = '__reset__'; toast('Figma 파일을 연결했습니다.'); refresh();
   } catch (e) { toast(e.message); }
 };
 $('#refreshFigma').onclick = () => { lastAutoRefresh = Date.now(); drawFigma(true); };
-$('#docSel').onchange = (e) => { docPath = e.target.value; loadDoc(); };
-$('#docText').oninput = () => { docDirty = true; updateDocState(); };
-$('#docText').onkeydown = (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveDoc(); } };
-$('#saveDoc').onclick = saveDoc;
-$('#viewMode').onclick = () => { docView = { edit: 'split', split: 'preview', preview: 'edit' }[docView]; applyDocView(); };
+$('#docSel').onchange = async (e) => { await flushPendingSaves(); docPath = e.target.value; loadDoc(); };
+$('#docText').oninput = queueAutoSave;
+$('#docEdit').oninput = () => { queueAutoSave(); buildToc(); };
+$('#docEdit').addEventListener('paste', (e) => {
+  const files = [...(e.clipboardData?.files || [])];
+  if (files.length) {
+    e.preventDefault();
+    toast('이미지 파일 붙여넣기는 지원하지 않습니다. 원본 보기에 이미지 경로를 적어 주세요.');
+    return;
+  }
+  // 붙여넣은 뒤 위험 요소가 생겼는지 재검사한다. 이미지·취소선은 변환으로
+  // 보존되지만, 그 외 요소가 있으면 자동저장을 멈추고 알린다.
+  setTimeout(() => {
+    if (docLoading || docView !== 'wysiwyg') return;
+    const converted = htmlToMd($('#docEdit'));
+    if (docIsRisky(converted) && !docIsRisky(docLoadedContent)) {
+      docRisky = true;
+      clearTimeout(docSaveTimer); docPending = null;
+      $('#docEdit').contentEditable = 'false';
+      toast('붙여넣은 내용에 편집기 변환으로 사라질 수 있는 요소가 있어 자동저장을 멈췄습니다. 원본 보기에서 확인해 주세요.');
+    }
+  }, 0);
+});
+$('#docEdit').addEventListener('click', (e) => {
+  const li = e.target.closest('li[data-check]');
+  if (!li || docLoading || docRisky) return;
+  if (e.offsetX > 22) return; // 체크 표시 부분을 눌렀을 때만 토글
+  const on = li.dataset.check !== '1';
+  li.dataset.check = on ? '1' : '0';
+  const first = li.firstChild;
+  if (first && first.nodeType === 3) first.textContent = first.textContent.replace(/^[☑☐]/, on ? '☑' : '☐');
+  queueAutoSave();
+});
+document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && tab === 'doc') { e.preventDefault(); saveDoc(); } });
+$('#saveDoc').onclick = () => saveDoc();
+$('#docReload').onclick = async () => {
+  if (docDirty && !confirm('저장하지 않은 내 편집을 버리고 새 내용을 불러올까요?')) return;
+  docPending = null; docDirty = false;
+  await loadDoc();
+};
+$('#renameDoc').onclick = async () => {
+  const name = prompt('새 문서 이름 (경로 포함 가능)', docPath.replace(/\.md$/, ''));
+  if (!name || name === docPath.replace(/\.md$/, '')) return;
+  const newPath = name.endsWith('.md') ? name : name + '.md';
+  if (!await flushPendingSaves()) return;
+  try {
+    await api('POST', '/api/docs/rename', { projectId, path: docPath, newPath });
+    docPath = newPath; await loadDocList(); toast('이름을 바꿨습니다.');
+  } catch (e) { toast(e.message); }
+};
+$('#delDoc').onclick = async () => {
+  if (!confirm(`'${docPath}' 문서를 삭제할까요? 휴지통(data/trash)으로 옮겨집니다.`)) return;
+  if (!await flushPendingSaves()) return;
+  try {
+    await api('DELETE', '/api/docs', { projectId, path: docPath });
+    toast('문서를 삭제했습니다.');
+    docPath = 'brief.md'; await loadDocList();
+  } catch (e) { toast(e.message); }
+};
+$('#viewMode').onclick = () => { docView = docView === 'source' ? 'wysiwyg' : 'source'; applyDocView(); };
 $('#newDoc').onclick = async () => {
   const name = prompt('새 문서 경로를 입력하세요. 예: docs/기획안.md');
   if (!name) return;
   const path = name.endsWith('.md') ? name : name + '.md';
-  await api('PUT', '/api/docs', { projectId, path, content: `# ${path.split('/').pop().replace(/\.md$/, '')}\n\n` });
+  try {
+    await api('PUT', '/api/docs', { projectId, path, createOnly: true, content: `# ${path.split('/').pop().replace(/\.md$/, '')}\n\n` });
+  } catch (e) { toast(e.message); return; }
   docPath = path; await loadDocList(); toast('문서를 만들었습니다.');
 };
-document.querySelectorAll('#docToolbar [data-md]').forEach((b) => b.onclick = () => {
-  const tx = $('#docText'); const s = tx.selectionStart, e = tx.selectionEnd;
-  const sel = tx.value.slice(s, e) || '텍스트';
-  const wrap = {
-    h2: `## ${sel}`, bold: `**${sel}**`, list: `- ${sel}`, check: `- [ ] ${sel}`,
-    quote: `> ${sel}`, table: '| 항목 | 내용 |\n|---|---|\n|  |  |',
-    link: `[${sel}](https://)`, code: '`' + sel + '`',
-  }[b.dataset.md];
-  tx.setRangeText(wrap, s, e, 'end'); tx.focus();
-  docDirty = true; updateDocState();
+document.querySelectorAll('#docToolbar [data-md]').forEach((b) => b.onmousedown = (e) => {
+  e.preventDefault();
+  const kind = b.dataset.md;
+  if (docView === 'source') {
+    const tx = $('#docText'); const st = tx.selectionStart, en = tx.selectionEnd;
+    const sel = tx.value.slice(st, en) || '텍스트';
+    const wrap = {
+      h2: `## ${sel}`, bold: `**${sel}**`, list: `- ${sel}`, check: `- [ ] ${sel}`,
+      quote: `> ${sel}`, table: '| 항목 | 내용 |\n|---|---|\n|  |  |',
+      link: `[${sel}](https://)`, code: '`' + sel + '`',
+    }[kind];
+    tx.setRangeText(wrap, st, en, 'end'); tx.focus();
+    queueAutoSave();
+    return;
+  }
+  $('#docEdit').focus();
+  if (kind === 'bold') document.execCommand('bold');
+  else if (kind === 'h2') document.execCommand('formatBlock', false, 'h2');
+  else if (kind === 'list') document.execCommand('insertUnorderedList');
+  else if (kind === 'quote') document.execCommand('formatBlock', false, 'blockquote');
+  else if (kind === 'check') document.execCommand('insertHTML', false, '<ul><li data-check="0">☐ 할 일</li></ul>');
+  else if (kind === 'table') document.execCommand('insertHTML', false, '<table><tr><td>항목</td><td>내용</td></tr><tr><td></td><td></td></tr></table><p></p>');
+  else if (kind === 'link') { const url = prompt('링크 주소'); if (url) document.execCommand('createLink', false, url); }
+  else if (kind === 'code') document.execCommand('insertHTML', false, '<code>코드</code>');
+  queueAutoSave(); buildToc();
 });
-$('#saveRules').onclick = async () => {
-  await api('PUT', '/api/docs', { projectId, path: 'rules.md', content: $('#rulesText').value });
-  $('#rulesState').textContent = '저장됨 — 다음 작업부터 전원에게 적용됩니다.';
-  toast('절대 규칙을 저장했습니다.');
+let rulesTimer = null;
+$('#rulesText').oninput = () => {
+  if (rulesLoading) return;
+  $('#rulesState').textContent = '수정 중…';
+  rulesPending = { projectId, path: 'rules.md', content: $('#rulesText').value };
+  clearTimeout(rulesTimer);
+  rulesTimer = setTimeout(() => flushPendingSaves(), 1200);
 };
-$('#reloadRules').onclick = loadRules;
-$('#refreshDecisions').onclick = loadDecisions;
+$('#reloadRules').onclick = async () => { await flushPendingSaves(); loadRules(); };
+$('#saveRules').onclick = async () => {
+  if (rulesLoading) return;
+  rulesPending = { projectId, path: 'rules.md', content: $('#rulesText').value };
+  if (await flushPendingSaves()) toast('규칙을 저장했습니다.');
+};
+$('#saveLog').onclick = async () => {
+  if (logLoading) return;
+  logPending = { projectId, kind: logKind, content: $('#logText').value };
+  if (await flushPendingSaves()) toast('기록을 저장했습니다.');
+};
+$('#refreshDecisions').onclick = async () => { await flushPendingSaves(); loadDecisions(); };
 async function sendChat() {
   const text = $('#chatInput').value.trim(); if (!text) return;
-  $('#chatInput').value = '';
-  try { await api('POST', '/api/chat', { projectId, text }); refresh(); } catch (e) { toast(e.message); }
+  $('#chatInput').value = ''; growChatInput();
+  try { await api('POST', '/api/chat', { projectId, text }); refresh(); }
+  catch (e) { toast(e.message); $('#chatInput').value = text; growChatInput(); }
 }
 $('#sendChat').onclick = sendChat;
-const MENTION_NAMES = [...Object.values(AGENT_LABEL), '모두'];
+const MENTION_NAMES = [...Object.values(AGENT_LABEL), '모두', 'Rule', 'Global'];
 function mentionQuery() {
   const v = $('#chatInput').value; const pos = $('#chatInput').selectionStart;
   const m = v.slice(0, pos).match(/@([A-Za-z가-힣]*)$/);
@@ -506,7 +1375,8 @@ function pickMention(name) {
   input.focus(); input.setSelectionRange(caret, caret);
   $('#mentionMenu').style.display = 'none'; mentionItems = [];
 }
-$('#chatInput').oninput = () => { mentionIdx = 0; drawMentionMenu(); };
+function growChatInput() { const el = $('#chatInput'); el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 180) + 'px'; }
+$('#chatInput').oninput = () => { mentionIdx = 0; drawMentionMenu(); growChatInput(); };
 $('#chatInput').onblur = () => setTimeout(() => { $('#mentionMenu').style.display = 'none'; }, 150);
 $('#chatInput').onkeydown = (e) => {
   if (mentionItems.length && $('#mentionMenu').style.display !== 'none') {
@@ -515,14 +1385,372 @@ $('#chatInput').onkeydown = (e) => {
     if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); pickMention(mentionItems[mentionIdx]); return; }
     if (e.key === 'Escape') { $('#mentionMenu').style.display = 'none'; mentionItems = []; return; }
   }
-  if (e.key === 'Enter') sendChat();
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat(); }
 };
 
 // 담당/검수자 선택지
 $('#taskAssignee').innerHTML = Object.entries(AGENT_LABEL).map(([v, l]) => `<option value="${v}">${l}</option>`).join('');
 $('#taskReviewer').innerHTML = '<option value="">검수자 없음</option>' + Object.entries(AGENT_LABEL).map(([v, l]) => `<option value="${v}">${l}</option>`).join('');
 
-refresh();
-setInterval(refresh, 3000);
+document.addEventListener('click', async (e) => {
+  const cliChip = e.target.closest('[data-cli-connect]');
+  if (cliChip) {
+    const id = cliChip.dataset.cliConnect;
+    const label = { chatgpt: 'ChatGPT', gemini: 'Gemini', grok: 'Grok', claude: 'Claude' }[id];
+    const installed = !!S?.agents?.[id]?.installed;
+    const ask = installed
+      ? `${label} CLI 로그인 창을 열까요? 터미널에서 계정 로그인을 진행합니다.`
+      : `${label} CLI가 설치돼 있지 않습니다. 설치 창을 열어 공식 설치 후 로그인까지 진행할까요?${id === 'claude' ? '\nClaude Code는 유료 플랜(Pro 이상)이 필요합니다.' : ''}`;
+    if (!confirm(ask)) return;
+    const j = await api('POST', `/api/cli/connect/${id}`, {});
+    if (j.ok) toast(j.message); else alert(j.reason || '연결하지 못했습니다.');
+    return;
+  }
+  const chip = e.target.closest('[data-figma-connect]'); if (!chip) return;
+  const id = chip.dataset.figmaConnect;
+  const label = { chatgpt: 'ChatGPT', gemini: 'Gemini', grok: 'Grok', claude: 'Claude' }[id];
+  const registered = !!(S?.figmaMcp?.agents || {})[id];
+  if (!confirm(registered
+    ? `${label}는 Figma에 등록돼 있습니다. 인증 창을 다시 열까요?`
+    : `${label}에 Figma MCP를 등록하고 인증 창까지 열까요? 창에서 계정 승인을 마쳐 주세요.`)) return;
+  const j = await api('POST', `/api/figma/connect/${id}`, {});
+  if (j.ok) { await refresh(); if (homeOpen) renderHome(); alert(j.message); }
+  else alert(j.reason || '연결하지 못했습니다.');
+});
+(async () => {
+  // 첫 화면 깜빡임 방지: 저장된 화면(홈/프로젝트)을 데이터 로딩 전에 먼저 적용
+  try { const v = JSON.parse(sessionStorage.getItem('pr-view') || 'null');
+    if (v && !v.home) { $('#mainView').style.display = ''; }
+    else { $('#homeView').style.display = ''; homeOpen = true; }
+  } catch { $('#homeView').style.display = ''; homeOpen = true; }
+  await refresh();
+  // 처음 열면 홈, 프로젝트 안에서 새로고침하면 그 프로젝트 유지
+  let saved = null;
+  try { saved = JSON.parse(sessionStorage.getItem('pr-view') || 'null'); } catch { /* 무시 */ }
+  if (saved && !saved.home && saved.projectId && S.projects.some((x) => x.id === saved.projectId)) {
+    projectId = saved.projectId; showHome(false); render();
+  } else showHome(true);
+})();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+async function menuRestart() {
+  const runningCount = Object.keys(S?.running || {}).length;
+  if (!confirm(runningCount
+    ? `실행 중인 에이전트 ${runningCount}명이 중단됩니다. 서버를 재시작할까요?`
+    : '서버를 재시작할까요?')) return;
+  toast('서버를 재시작합니다…');
+  try { await api('POST', '/api/restart', {}); } catch { /* 재시작 중 연결 끊김 */ }
+  // 서버가 다시 응답할 때까지 기다렸다가 새로고침한다 (오류 페이지 방지).
+  const deadline = Date.now() + 20000;
+  const wait = async () => {
+    try { await api('GET', '/api/health'); location.reload(); return; }
+    catch { /* 아직 안 떴음 */ }
+    if (Date.now() < deadline) setTimeout(wait, 600);
+    else toast('서버가 다시 뜨지 않았습니다. 실행 bat으로 켜 주세요.');
+  };
+  setTimeout(wait, 800);
+};
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-del]'); if (!b) return;
+  if (!confirm('이 작업 카드를 삭제할까요?')) return;
+  await api('DELETE', `/api/tasks/${b.dataset.del}`); toast('삭제했습니다.'); refresh();
+});
+// 탭 전환 (클릭과 단축키 공용)
+async function switchTab(name) {
+  await flushPendingSaves();
+  tab = name;
+  document.querySelectorAll('.tab').forEach((x) => x.classList.toggle('on', x.dataset.tab === name));
+  for (const n of ['design', 'doc', 'rules', 'decisions']) $('#pane-' + n).style.display = n === tab ? '' : 'none';
+  if (tab === 'doc') loadDocList();
+  if (tab === 'rules') loadRules();
+  if (tab === 'decisions') loadDecisions();
+}
+document.querySelectorAll('.tab').forEach((t) => t.onclick = () => switchTab(t.dataset.tab));
+document.addEventListener('keydown', (e) => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+  const ae = document.activeElement;
+  const typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT' || ae.isContentEditable);
+  if (typing) return; // 입력 중에는 방해하지 않는다
+  const tabs = ['design', 'doc', 'rules', 'decisions'];
+  if (/^[1-4]$/.test(e.key)) { e.preventDefault(); if (!homeOpen) switchTab(tabs[+e.key - 1]); }
+  else if (e.shiftKey && e.key.toLowerCase() === 'n') { e.preventDefault(); if (homeOpen) showHome(false); $('#taskTitle').focus(); }
+  else if (e.shiftKey && e.key.toLowerCase() === 'h') { e.preventDefault(); flushPendingSaves().then(() => showHome(true)); }
+});
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-dup]'); if (!b) return;
+  try { await api('POST', `/api/tasks/${b.dataset.dup}/duplicate`, {}); toast('작업을 복제했습니다.'); refresh(); }
+  catch (err) { toast(err.message); }
+});
+// 통합 검색
+let searchTimer = null, searchReq = 0;
+$('#searchInput').addEventListener('input', () => {
+  clearTimeout(searchTimer);
+  const q = $('#searchInput').value.trim();
+  const box = $('#searchResults');
+  if (q.length < 2) { box.style.display = 'none'; return; }
+  searchTimer = setTimeout(async () => {
+    const req = ++searchReq;
+    try {
+      const { results } = await api('GET', `/api/search?q=${encodeURIComponent(q)}`);
+      if (req !== searchReq) return;
+      box.innerHTML = results.length ? results.map((r, i) =>
+        `<div class="sr" data-sr="${i}"><span class="chip">${esc(r.type)}</span><b>${esc(r.title)}</b> <span class="muted">${esc(r.projectName)}</span><div class="muted">${esc(r.snippet || '')}</div></div>`).join('')
+        : '<div class="sr muted">검색 결과가 없습니다.</div>';
+      box.style.display = 'block';
+      box.querySelectorAll('[data-sr]').forEach((el) => el.onclick = async () => {
+        const r = results[+el.dataset.sr];
+        box.style.display = 'none';
+        await flushPendingSaves();
+        projectId = r.projectId; figmaEmbedUrl = '__reset__'; figmaDirty = false;
+        showHome(false); render();
+        if (r.docPath) { docPath = r.docPath; switchTab('doc'); }
+      });
+    } catch { /* 검색 실패는 조용히 */ }
+  }, 250);
+});
+$('#searchInput').addEventListener('blur', () => setTimeout(() => { $('#searchResults').style.display = 'none'; }, 200));
+// 적응형 폴링: 실행 중 3초, 유휴 8초, 백그라운드에서는 정지.
+let pollTimer = null;
+function schedulePoll() {
+  clearTimeout(pollTimer);
+  if (document.hidden || serverDown) return;
+  const delay = Object.keys(S?.running || {}).length ? 3000 : 8000;
+  pollTimer = setTimeout(async () => { await refresh(); schedulePoll(); }, delay);
+}
+document.addEventListener('visibilitychange', () => {
+  document.body.classList.toggle('paused', document.hidden);
+  if (document.hidden) clearTimeout(pollTimer);
+  else { refresh().then(schedulePoll); }
+});
+schedulePoll();
+
+// ---------- 헤더 메뉴 ----------
+// 후원 링크가 정해지면 이 상수만 교체하면 된다.
+const SPONSOR_URL = '';
+const DEVELOPER_GITHUB = 'https://github.com/daehyun24';
+const menuDrop = $('#menuDrop');
+function closeMenu() { menuDrop.classList.remove('open'); $('#menuBtn').setAttribute('aria-expanded', 'false'); }
+function fmtUptime(sec) {
+  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), ss = sec % 60;
+  return h ? `${h}시간 ${m}분` : m ? `${m}분 ${ss}초` : `${ss}초`;
+}
+async function loadMenuStatus() {
+  try {
+    const as = await api('GET', '/api/autostart').catch(() => null);
+    if (as?.autostart) $('#menuAutostart').textContent = as.autostart.enabled ? 'Windows 자동 실행 끄기' : 'Windows 자동 실행 켜기';
+    const st = await api('GET', '/api/status');
+    $('#menuStatus').innerHTML = `<b>버전·상태</b><br>가동 시간 ${fmtUptime(st.uptimeSeconds)}<br>데이터 폴더 ${esc(st.dataDir)}`;
+  } catch { $('#menuStatus').textContent = '버전·상태를 불러오지 못했습니다.'; }
+}
+$('#menuBtn').onclick = (e) => {
+  e.stopPropagation();
+  const open = menuDrop.classList.toggle('open');
+  $('#menuBtn').setAttribute('aria-expanded', String(open));
+  if (open) loadMenuStatus();
+};
+document.addEventListener('click', (e) => { if (!e.target.closest('#menuBox')) closeMenu(); });
+function openModal(title, html, wide) {
+  $('#modalTitle').textContent = title;
+  $('#modalBody').innerHTML = html;
+  document.querySelector('.modalBox').classList.toggle('wide', !!wide);
+  $('#modalBody').scrollTop = 0;
+  $('#modalOverlay').classList.add('open');
+}
+function closeModal() { $('#modalOverlay').classList.remove('open'); }
+$('#modalClose').onclick = closeModal;
+$('#modalOverlay').addEventListener('click', (e) => { if (e.target === e.currentTarget) closeModal(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeMenu(); closeModal(); } });
+async function openTrash() {
+  openModal('휴지통', '<div class="muted">불러오는 중…</div>');
+  try {
+    const { items } = await api('GET', '/api/trash');
+    if (!items.length) { $('#modalBody').innerHTML = '<div class="muted">휴지통이 비어 있습니다.</div>'; return; }
+    $('#modalBody').innerHTML = items.map((it, i) => `
+      <div class="trashItem">
+        <span class="chip ${it.kind === 'project' ? 'p' : 'gray'}">${it.kind === 'project' ? '프로젝트' : '문서'}</span>
+        <div class="grow"><div class="tlabel">${esc(it.label)}</div>
+        <div class="muted">${esc(it.slug)} · ${new Date(it.deletedAt).toLocaleString('ko-KR')}</div></div>
+        <button class="small ghost" data-restore="${i}">복구</button>
+      </div>`).join('');
+    $('#modalBody').querySelectorAll('[data-restore]').forEach((b) => b.onclick = async () => {
+      const it = items[+b.dataset.restore];
+      b.disabled = true;
+      try {
+        await api('POST', '/api/trash/restore', { id: it.id });
+        toast(it.kind === 'project' ? '프로젝트 폴더를 복구했습니다.' : '문서를 복구했습니다.');
+        await refresh();
+        openTrash();
+      } catch (err) { toast(err.message); b.disabled = false; }
+    });
+  } catch (err) { $('#modalBody').innerHTML = `<div class="muted">${esc(err.message)}</div>`; }
+}
+async function doBackup(p) {
+  if (!confirm(`'${p.name}' 프로젝트 폴더 전체를 zip으로 다운로드할까요?`)) return;
+  toast('백업을 만드는 중…');
+  const r = await fetch(`/api/projects/${p.id}/backup`, { headers: { 'X-Room-Token': ROOM_TOKEN } });
+  if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error || '백업에 실패했습니다.'); }
+  const blob = await r.blob();
+  const cd = r.headers.get('Content-Disposition') || '';
+  const m = cd.match(/filename\*=UTF-8''([^;]+)/);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = m ? decodeURIComponent(m[1]) : `${p.name}-backup.zip`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast('백업을 다운로드했습니다.');
+}
+
+const MANUAL_SECTIONS = [
+  ['시작하기', `<p><b>AI Paneldesk</b>(AI 프로젝트 룸)의 에이전트는 ChatGPT(Codex), Gemini(Antigravity), Claude(Claude Code), Grok 네 명입니다. API 키 없이 각 구독 CLI에 로그인된 계정을 호출합니다. Claude Code는 유료 플랜(Pro 이상)이 필요하고, 네 명을 다 갖출 필요는 없습니다. 없는 에이전트는 꺼 두면 됩니다.</p>
+  <ul>
+  <li>패키지 폴더에서 <code>1-start-paneldesk.bat</code>을 한 번 실행하면 브라우저에서 http://127.0.0.1:8340 이 열립니다. 사용하는 동안 실행 창을 닫지 마세요. (서버 최초 실행만 이 파일이 필요합니다.)</li>
+  <li>홈 화면 상단 <b>CLI 연결</b>에서 각 AI 버튼(ChatGPT·Gemini·Grok·Claude)을 누르세요. 설치돼 있지 않으면 설치 창이 열려 공식 설치 후 로그인까지 이어지고, 설치돼 있으면 로그인 창이 열립니다. 네 AI 전부 이 버튼 하나로 등록됩니다.</li>
+  <li>설치·버전·로그인·Figma 등록 상태는 ☰ 메뉴의 <b>AI 상태 확인</b>에서 한 번에 봅니다.</li>
+  <li>디자인 작업을 맡기려면 프로젝트 디자인 탭 상단 <b>Figma 연결</b> 칩을 에이전트별로 누르세요. 등록과 인증 창이 한 번에 열리고, 창에서 Figma 계정 승인을 마치면 됩니다.</li>
+  <li>종료·재시작은 ☰ 메뉴에서 합니다. Windows 로그인 시 자동 시작도 ☰ 메뉴의 <b>Windows 자동 실행 켜기/끄기</b>로 설정합니다.</li>
+  </ul>`],
+  ['홈·프로젝트', `<ul>
+  <li>처음 열면 홈입니다. 프로젝트 카드에서 마지막 대화·진행률·검수 대기 수를 보고 클릭해 들어갑니다. 이름 변경·삭제도 카드에서 됩니다.</li>
+  <li>홈에서 새 프로젝트 생성, 사용자 이름 편집, 전역 규칙 편집이 됩니다.</li>
+  <li>홈 상단 CLI 연결 버튼은 각 AI 등록 버튼입니다. 미설치면 클릭 시 설치 창이 열려 공식 설치 후 로그인까지 이어지고, 설치돼 있으면 로그인 창이 열립니다.</li>
+  <li>프로젝트 안에서 새로고침하면 그 프로젝트가 유지됩니다. 로고를 누르면 홈으로 갑니다.</li>
+  </ul>`],
+  ['작업 보드', `<ul>
+  <li>작업을 추가하고 담당·검수자를 지정합니다. 상태는 대기 → 진행 중 → 검수 → 완료입니다.</li>
+  <li>실행 버튼을 누르면 담당이 프로젝트 폴더에서 실제로 작업합니다. 담당이 바쁘면 실행 대기열에 들어가 비면 자동 실행되고, 중복 실행은 되지 않습니다.</li>
+  <li>끝나면 검수자가 자동으로 검수합니다. 바쁘거나 꺼져 있으면 기다렸다 다시 시도합니다.</li>
+  <li>카드를 클릭하면 뒤집혀 결과·검수 요약이 보입니다. 검수 승인으로 완료, 수정 요청에 메모를 적으면 담당이 다시 실행됩니다. 둘 다 결정 기록에 자동 기록됩니다.</li>
+  <li>복제·삭제·상태 수동 변경이 됩니다. 큐 대기 작업을 상태 변경·승인하면 큐에서 빠져 실행되지 않습니다.</li>
+  </ul>`],
+  ['채팅·멘션', `<ul>
+  <li>멘션 없는 메시지는 켜진 전원에게 방송됩니다. 전원이 동시에 답하고 각자 자기 답 이전 기록만 봅니다.</li>
+  <li><code>@ChatGPT</code> <code>@Gemini</code> <code>@Claude</code> <code>@Grok</code>으로 특정 에이전트에게만 지시합니다. <code>@모두</code>도 방송입니다. 코드블록·인용 속 멘션은 실행하지 않습니다.</li>
+  <li><code>@Rule</code>은 프로젝트 규칙, <code>@Global</code>은 전역 규칙을 고치라는 뜻입니다. 반드시 한 에이전트만 함께 지정하세요. 예: <code>@Gemini @Rule 반말 금지 추가해</code></li>
+  </ul>`],
+  ['문서', `<ul>
+  <li>보이는 그대로 편집하는 WYSIWYG 편집기입니다. 원본 보기로 마크다운 원문을 직접 고칠 수도 있습니다.</li>
+  <li>입력이 멈추면 자동 저장됩니다(Ctrl+S 수동 저장 가능). 에이전트 수정은 자동 반영되고, 직접 편집 중이면 불러오기 배너가 뜹니다.</li>
+  <li>새 문서·이름 변경·삭제가 됩니다. 삭제한 문서는 휴지통으로 갑니다.</li>
+  <li>이미지·중첩 목록 등 변환 시 훼손될 수 있는 문서는 읽기 전용으로 잠기고 원본 보기를 안내합니다.</li>
+  </ul>`],
+  ['디자인(Figma)', `<ul>
+  <li>Figma 파일 링크를 붙여넣고 연결하면 캔버스가 라이브로 보입니다. Figma에서 열기로 새 탭에서 열 수 있습니다.</li>
+  <li>디자인 작업을 실행하면 담당이 Figma MCP 도구로 캔버스를 직접 수정합니다. 한 번에 한 명에게 맡기는 것을 권장합니다.</li>
+  <li>상단 Figma 연결 칩을 누르면 에이전트별로 등록되고 인증 창까지 열립니다. 창에서 계정 승인을 마치면 연결 완료입니다. 이미 등록된 칩을 다시 누르면 인증 창만 다시 열립니다.</li>
+  <li>임베드가 비어 보이면 파일 공유 권한(링크 있는 사용자 보기)을 확인하세요.</li>
+  </ul>`],
+  ['규칙·기록', `<ul>
+  <li>규칙 탭에서 프로젝트 규칙(rules.md)을 편집합니다. 자동 저장됩니다. 전역 규칙은 홈에서 편집하며 모든 프로젝트에 최우선 적용됩니다.</li>
+  <li>기록 탭: 진행상황·오류 및 실패·결정 기록. 에이전트가 완료·오류를 자동 기록하고, 방향성을 정하는 지시만 결정 기록에 남깁니다. 직접 편집·저장도 됩니다.</li>
+  </ul>`],
+  ['에이전트·모델·사용량', `<ul>
+  <li>카드를 눌러 켜고 끕니다. 꺼진 에이전트는 방송·멘션·작업 실행에서 제외됩니다.</li>
+  <li>역할 문구와 에이전트별 모델을 바꿀 수 있습니다. 강한 모델일수록 구독 사용량을 많이 씁니다.</li>
+  <li>사용량은 모델 호출 없이 조회합니다. Claude는 조회용 로컬 명령이 없어 Claude Code 안에서 <code>/usage</code>로 확인하세요.</li>
+  </ul>`],
+  ['메뉴·검색·단축키', `<ul>
+  <li>☰ 메뉴: 서버 재시작·종료, AI 상태 확인, 사용량 새로고침, Windows 자동 실행 켜기/끄기, 전 에이전트 켜기/끄기, 프로젝트 백업 다운로드(zip), 휴지통(삭제한 문서·프로젝트 복구), 단축키 안내, 사용법, 버전·상태</li>
+  <li>홈에서 백업을 누르면 백업할 프로젝트를 먼저 고릅니다. 작업 카드와 대화는 휴지통에 들어가지 않습니다.</li>
+  <li>헤더 검색으로 대화·작업·문서를 찾습니다. 규칙·기록 내용은 검색 대상이 아닙니다.</li>
+  <li>단축키: Ctrl+1~4 탭 전환, Ctrl+Shift+N 새 작업, Ctrl+Shift+H 홈, Ctrl+S 저장. 브라우저 예약 키와 겹치면 브라우저가 먼저 가져갈 수 있습니다.</li>
+  </ul>`],
+  ['데이터·업데이트', `<p>작업·대화·프로젝트 파일은 모두 <code>data/</code> 폴더에 저장됩니다. 업데이트할 때는 서버를 종료한 뒤 새 패키지에서 <code>data/</code>만 빼고 덮어쓰면 기록이 유지됩니다. <code>data/</code>를 지우면 모든 기록이 사라집니다.</p>`],
+  ['알려진 한계', `<ul>
+  <li>로컬 단일 사용자 전용입니다.</li>
+  <li>CLI 연결 칩은 설치·등록 여부만 보여줍니다. 로그인·OAuth 유효성은 실제 실행으로 확인하세요.</li>
+  <li>실행 대기열은 메모리에만 있어 서버 재시작 시 대기 실행은 사라집니다(작업 카드는 남음).</li>
+  <li>WYSIWYG 변환에서 순서 목록 시작 번호·표 정렬·코드블록 언어 등 일부 서식은 손실될 수 있습니다.</li>
+  <li>에이전트 실행은 각 구독 사용량 한도를 그대로 씁니다.</li>
+  </ul>`],
+  ['문제 해결', `<ul>
+  <li>페이지가 안 열리면 실행 창이 켜져 있는지, 주소가 http://127.0.0.1:8340 인지 확인하고, 꺼져 있으면 <code>1-start-paneldesk.bat</code>을 다시 실행하세요.</li>
+  <li>8340 포트 사용 중이면 그 프로그램을 종료한 뒤 다시 실행하세요. 이미 실행 중이면 실행 bat이 브라우저만 엽니다.</li>
+  <li>에이전트가 미연결이면 홈 CLI 연결에서 해당 AI 버튼을 누르세요. 설치부터 로그인까지 한 번에 진행됩니다. 상태는 ☰ 메뉴의 AI 상태 확인에서 봅니다.</li>
+  <li>로그인 오류로 실행이 실패하면 홈 CLI 연결에서 해당 AI 버튼을 다시 눌러 로그인 창에서 로그인을 마쳐 주세요.</li>
+  <li>Figma가 안 보이면 파일 링크 연결과 공유 권한을, 에이전트가 Figma를 못 고치면 연결 순서와 칩 상태를 확인하세요.</li>
+  <li>화면이 옛날 모습이면 서버 재시작 후 새로고침하세요.</li>
+  </ul>`],
+];
+function openManual() {
+  const toc = MANUAL_SECTIONS.map(([t], i) => `<button data-manual-go="${i}">${t}</button>`).join('');
+  const body = MANUAL_SECTIONS.map(([t, html], i) => `<h4 id="manualSec${i}">${t}</h4>${html}`).join('');
+  openModal('사용법', `<div class="manualToc">${toc}</div>${body}`, true);
+  document.querySelectorAll('[data-manual-go]').forEach((b) => b.onclick = () => {
+    document.getElementById('manualSec' + b.dataset.manualGo)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+}
+menuDrop.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-menu]');
+  if (!b) return;
+  const act = b.dataset.menu;
+  closeMenu();
+  try {
+    if (act === 'restart') await menuRestart();
+    else if (act === 'shutdown') {
+      const runningCount = Object.keys(S?.running || {}).length;
+      if (!confirm(runningCount
+        ? `실행 중인 에이전트 ${runningCount}명이 중단됩니다. 서버를 종료할까요?\n다시 켜려면 1-start-paneldesk.bat을 실행해야 합니다.`
+        : '서버를 종료할까요?\n다시 켜려면 1-start-paneldesk.bat을 실행해야 합니다.')) return;
+      await flushPendingSaves();
+      try { await api('POST', '/api/shutdown', {}); } catch { /* 종료 중 연결 끊김 */ }
+      serverDown = true;
+      clearTimeout(pollTimer);
+      $('#shutdownOverlay').classList.add('open');
+    } else if (act === 'aiStatus') {
+      openModal('AI 상태 확인', '<div class="muted">확인 중…</div>');
+      const j = await api('GET', '/api/ai/status');
+      const rows = Object.values(j.agents || {}).map((a) => `<tr><td>${esc(a.label)}</td><td>${a.installed ? '설치됨' : '미설치'}</td><td>${esc(a.version || '-')}</td><td>${esc(a.login)}</td><td>${a.figma ? '등록됨' : '미등록'}</td></tr>`).join('');
+      $('#modalBody').innerHTML = `<table><tr><th>AI</th><th>CLI</th><th>버전</th><th>로그인</th><th>Figma</th></tr>${rows}</table>
+        <p class="muted">미설치 AI는 홈 화면 CLI 연결에서 해당 AI 버튼을 누르면 설치 후 로그인까지 진행됩니다. Figma는 디자인 탭 연결 칩을 누르면 등록과 인증 창이 열립니다.</p>`;
+    } else if (act === 'autostart') {
+      const cur = await api('GET', '/api/autostart');
+      const j = await api('POST', '/api/autostart', { enabled: !cur.autostart?.enabled });
+      if (j.ok) toast(j.message); else alert(j.reason || '자동 실행 설정을 바꾸지 못했습니다.');
+    } else if (act === 'usage') {
+      toast('사용량을 새로고침합니다…');
+      const j = await api('POST', '/api/usage/refresh', {});
+      if (S) S.usage = j.usage;
+      render();
+      toast('사용량을 새로고침했습니다.');
+    } else if (act === 'agentsOn' || act === 'agentsOff') {
+      const enabled = act === 'agentsOn';
+      for (const aid of Object.keys(AGENT_LABEL)) await api('POST', `/api/agents/${aid}/toggle`, { enabled });
+      toast(enabled ? '전 에이전트를 켰습니다.' : '전 에이전트를 껐습니다. 방송·멘션에서 제외됩니다.');
+      refresh();
+    } else if (act === 'backup') {
+      if (homeOpen) {
+        // 홈에서는 대상이 모호하므로 프로젝트를 골라서 백업한다.
+        const list = (S?.projects || []);
+        if (!list.length) { toast('백업할 프로젝트가 없습니다.'); return; }
+        openModal('프로젝트 백업 다운로드', list.map((x) => `
+          <div class="trashItem"><div class="grow"><div class="tlabel">${esc(x.name)}</div></div>
+          <button class="small" data-backup-proj="${x.id}">백업</button></div>`).join(''));
+        document.querySelectorAll('[data-backup-proj]').forEach((btn) => btn.onclick = async () => {
+          const target = list.find((x) => x.id === btn.dataset.backupProj);
+          closeModal();
+          try { await doBackup(target); } catch (err) { toast(err.message); }
+        });
+        return;
+      }
+      const p = project();
+      if (!p) { toast('백업할 프로젝트가 없습니다.'); return; }
+      await doBackup(p);
+    } else if (act === 'trash') openTrash();
+    else if (act === 'shortcuts') {
+      openModal('단축키 안내', `<table>
+        <tr><td>Ctrl+1 ~ 4</td><td>탭 전환 (디자인·문서·규칙·기록)</td></tr>
+        <tr><td>Ctrl+Shift+N</td><td>새 작업 입력으로 이동</td></tr>
+        <tr><td>Ctrl+Shift+H</td><td>홈으로</td></tr>
+        <tr><td>Ctrl+S</td><td>문서 저장</td></tr>
+        <tr><td>Enter</td><td>메시지 전송</td></tr>
+        <tr><td>Shift+Enter</td><td>메시지 줄바꿈</td></tr>
+        <tr><td>Esc</td><td>메뉴·팝업 닫기</td></tr>
+      </table>`);
+    } else if (act === 'manual') openManual();
+    else if (act === 'sponsor') {
+      if (SPONSOR_URL) window.open(SPONSOR_URL, '_blank', 'noopener');
+      else toast('후원 링크 준비 중입니다.');
+    }
+  } catch (err) { toast(err.message); }
+});
 </script>
 </body></html>
