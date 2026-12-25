@@ -17,8 +17,8 @@ const DATA = process.env.AI_PROJECT_ROOM_DATA || path.join(ROOT, 'data');
 const PORT = Number(process.env.AI_PROJECT_ROOM_PORT || 8340);
 const HOST = '127.0.0.1';
 const SERVER_STARTED_AT = Date.now();
-const APP_VERSION = '1.1.1';
-const PACKAGE_VERSION = 'v18';
+const APP_VERSION = '1.1.2';
+const PACKAGE_VERSION = 'v19';
 // 패키지별 기본 언어: default-lang.json({"lang":"ko"|"en"}) 또는 환경변수.
 // 사용자가 헤더에서 언어를 바꾸면 그 선택(localStorage + state.lang)이 우선한다.
 function packageDefaultLang() {
@@ -94,18 +94,62 @@ function seed() {
   ensureProjectFiles(p);
   save();
 }
+const VALID_AGENTS = [...Object.keys(AGENTS), 'mistral'];
+const sanitizeAgent = (a) => (VALID_AGENTS.includes(a) ? a : '');
+// 파싱은 되지만 모양이 깨진 state(projects:[null] 등)도 손상으로 보고 .bak으로 넘어간다.
+// 쓸 수 있는 항목만 남기고 나머지는 버려 크래시 루프를 막는다.
+function sanitizeState(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  if (!Array.isArray(raw.projects)) return null;
+  const seenId = new Set(), seenSlug = new Set();
+  const projects = [];
+  for (const p of raw.projects) {
+    if (!p || typeof p !== 'object') continue;
+    const name = typeof p.name === 'string' && p.name.trim() ? p.name.slice(0, 200) : null;
+    if (!name) continue;
+    let slug = typeof p.slug === 'string' && /^[\p{L}\p{N}_-]+$/u.test(p.slug) ? p.slug : slugify(name);
+    if (seenSlug.has(slug)) { let n = 2; while (seenSlug.has(`${slug}-${n}`)) n++; slug = `${slug}-${n}`; }
+    let pid = typeof p.id === 'string' && p.id ? p.id : id();
+    if (seenId.has(pid)) pid = id();
+    seenId.add(pid); seenSlug.add(slug);
+    projects.push({ ...p, id: pid, name, slug, figmaUrl: typeof p.figmaUrl === 'string' ? p.figmaUrl : '' });
+  }
+  if (!projects.length) return null;
+  const pids = new Set(projects.map((p) => p.id));
+  const tasks = (Array.isArray(raw.tasks) ? raw.tasks : []).filter((x) => x && typeof x === 'object' && typeof x.title === 'string' && pids.has(x.projectId))
+    .map((x) => ({ ...x, id: typeof x.id === 'string' && x.id ? x.id : id(),
+      status: STATUSES.includes(x.status) ? x.status : '대기',
+      assignee: AGENTS[x.assignee] || x.assignee === 'mistral' ? x.assignee : 'chatgpt',
+      reviewer: AGENTS[x.reviewer] || x.reviewer === 'mistral' ? x.reviewer : '' }));
+  const messages = (Array.isArray(raw.messages) ? raw.messages : []).filter((x) => x && typeof x === 'object' && typeof x.text === 'string' && pids.has(x.projectId))
+    .map((x) => ({ ...x, id: typeof x.id === 'string' && x.id ? x.id : id(),
+      role: ['user', 'agent', 'system'].includes(x.role) ? x.role : 'system',
+      agent: sanitizeAgent(x.agent) }));
+  const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : undefined);
+  return { ...raw, projects, tasks, messages,
+    agentEnabled: obj(raw.agentEnabled), agentRoles: obj(raw.agentRoles), agentModels: obj(raw.agentModels) };
+}
+function readValidState(f) {
+  try { return sanitizeState(JSON.parse(fs.readFileSync(f, 'utf8'))); } catch { return null; }
+}
 function load() {
   fs.mkdirSync(DATA, { recursive: true });
+  state = null;
   for (const f of [STATE_FILE, STATE_FILE + '.bak']) {
     if (!fs.existsSync(f)) continue;
-    try { state = JSON.parse(fs.readFileSync(f, 'utf8')); } catch { state = null; }
-    if (state && Array.isArray(state.projects) && state.projects.length) break;
-    state = null;
+    state = readValidState(f);
+    if (state) break;
   }
-  if (!state) seed();
-  else {
-    if (!Array.isArray(state.tasks)) state.tasks = [];
-    if (!Array.isArray(state.messages)) state.messages = [];
+  if (!state) {
+    // 둘 다 깨졌으면 원본을 지우지 않고 옆으로 치워 수동 복구 여지를 남긴다.
+    for (const f of [STATE_FILE, STATE_FILE + '.bak']) {
+      if (!fs.existsSync(f)) continue;
+      let dest = `${f}.corrupt-${Date.now()}`;
+      let n = 2; while (fs.existsSync(dest)) dest = `${f}.corrupt-${Date.now()}-${n++}`;
+      try { fs.renameSync(f, dest); console.error(`손상된 상태 파일을 보존했습니다: ${dest}`); } catch { /* 무시 */ }
+    }
+    seed();
+  } else {
     // Mistral -> Claude 교체 마이그레이션: 담당·검수자·역할·켜짐 상태를 Claude로 옮긴다.
     // 과거 메시지(agent: 'mistral')는 기록 보존을 위해 그대로 두고 표시에서만 처리한다.
     let migrated = false;
@@ -128,10 +172,10 @@ function load() {
     }
     state.projects.forEach(ensureProjectFiles);
     if (recovered || migrated) save();
-    // 재시작으로 검수 재시도 타이머가 사라진 작업은 검수를 다시 예약한다.
+    // 재시작으로 검수 재시도 타이머가 사라진 작업은 검수를 다시 예약한다. (영어 문구 포함)
     for (const t of state.tasks) {
       if (t.status === '검수' && t.reviewer && t.reviewer !== t.assignee
-        && (!t.review || t.review.startsWith('검수 대기 중') || t.review.startsWith('검수자 실행 불가'))) {
+        && (!t.review || /^(검수 대기 중|검수자 실행 불가|Awaiting review|Reviewer cannot run)/.test(String(t.review)))) {
         const proj = state.projects.find((x) => x.id === t.projectId);
         if (proj) scheduleReview(proj, t);
       }
@@ -145,7 +189,8 @@ function saveNow() {
   fs.mkdirSync(DATA, { recursive: true });
   const tmp = STATE_FILE + '.tmp';
   fs.writeFileSync(tmp, JSON.stringify(state, null, 2));
-  if (fs.existsSync(STATE_FILE)) fs.copyFileSync(STATE_FILE, STATE_FILE + '.bak');
+  // 손상된 현재 파일을 .bak 위에 복사해 복구본까지 파괴하지 않는다.
+  if (fs.existsSync(STATE_FILE) && readValidState(STATE_FILE)) fs.copyFileSync(STATE_FILE, STATE_FILE + '.bak');
   fs.renameSync(tmp, STATE_FILE);
 }
 // 메시지마다 전체 상태를 동기 쓰기하지 않게 500ms 디바운스. 종료/재시작 전에는 saveNow로 flush한다.
@@ -518,8 +563,11 @@ function openTerminal(title, psScript, unixCommand) {
         cmd = 'osascript';
         args = ['-e', `tell application "Terminal" to do script ${JSON.stringify(unixCommand)}`, '-e', 'tell application "Terminal" to activate'];
       } else {
+        // Linux 헤드리스/SSH: 디스플레이가 없으면 터미널이 spawn 직후 죽어 "열었습니다"로 오인되므로 먼저 거른다.
+        if (!process.env.DISPLAY && !process.env.WAYLAND_DISPLAY) { finish(new Error('no display')); return; }
         // Linux: 설치된 터미널 에뮬레이터 중 첫 번째를 쓴다. 없으면 오류로 안내 문구를 보여준다.
-        const terms = [['x-terminal-emulator', ['-e']], ['gnome-terminal', ['--']], ['konsole', ['-e']], ['xfce4-terminal', ['-e']], ['xterm', ['-e']]];
+        // xfce4-terminal은 여러 인자를 넘길 때 -e가 아니라 -x를 써야 한다.
+        const terms = [['x-terminal-emulator', ['-e']], ['gnome-terminal', ['--']], ['konsole', ['-e']], ['xfce4-terminal', ['-x']], ['xterm', ['-e']]];
         const found = terms.find(([name]) => (process.env.PATH || '').split(path.delimiter).some((d) => d && fs.existsSync(path.join(d, name))));
         if (!found) { finish(new Error('no terminal emulator')); return; }
         cmd = found[0]; args = [...found[1], 'bash', '-lc', `${unixCommand}; exec bash`];
@@ -762,7 +810,7 @@ function importBackup(buf) {
       state.tasks.push({
         id: id(), projectId: proj.id, title: x.title.slice(0, 200), desc: String(x.desc || '').slice(0, 20000),
         status: STATUSES.includes(x.status) && x.status !== '진행 중' ? x.status : '대기',
-        assignee: AGENTS[x.assignee] ? x.assignee : 'chatgpt',
+        assignee: AGENTS[x.assignee] || x.assignee === 'mistral' ? x.assignee : 'chatgpt',
         reviewer: AGENTS[x.reviewer] ? x.reviewer : '',
         kind: ['design', 'doc', 'review', 'research'].includes(x.kind) ? x.kind : 'doc',
         timeoutMin: [5, 10, 15, 20, 30, 60].includes(Number(x.timeoutMin)) ? Number(x.timeoutMin) : 0,
@@ -775,7 +823,7 @@ function importBackup(buf) {
   if (meta && Array.isArray(meta.messages)) {
     for (const x of meta.messages.slice(-500)) {
       if (!x || typeof x.text !== 'string') continue;
-      state.messages.push({ id: id(), projectId: proj.id, role: ['user', 'agent', 'system'].includes(x.role) ? x.role : 'system', agent: String(x.agent || ''), text: x.text.slice(0, 20000), ts: x.ts || now() });
+      state.messages.push({ id: id(), projectId: proj.id, role: ['user', 'agent', 'system'].includes(x.role) ? x.role : 'system', agent: sanitizeAgent(x.agent), text: x.text.slice(0, 20000), ts: x.ts || now() });
       msgCount++;
     }
   }
@@ -784,6 +832,11 @@ function importBackup(buf) {
   return { project: proj, taskCount, msgCount };
 }
 const TRASH_DIR = () => path.join(DATA, 'trash');
+// Windows처럼 대소문자를 구분하지 않는 파일시스템에서도 충돌을 잡는다.
+function existsCaseInsensitive(target) {
+  const parent = path.dirname(target), base = path.basename(target).toLowerCase();
+  try { return fs.readdirSync(parent).some((n) => n.toLowerCase() === base); } catch { return false; }
+}
 // 휴지통 항목: 삭제된 문서 docs-<ts>/<slug>/<상대경로>, 삭제된 프로젝트 <slug>-<ts>/
 function listTrash() {
   const root = TRASH_DIR();
@@ -952,6 +1005,11 @@ function safeDocPath(p, rel) {
 }
 // './rules.md', 'docs/../brief.md' 같은 표기도 같은 파일로 정규화해 보호 검사를 우회하지 못하게 한다.
 const normRel = (rel) => path.posix.normalize(String(rel || '').replace(/\\/g, '/')).replace(/^\.\//, '');
+// 보호 문서(규칙·브리프·기록)는 대소문자를 바꿔 우회할 수 없다 (Windows 파일시스템 기준).
+const PROTECTED_DOCS = new Set(['rules.md', 'brief.md', 'decisions.md', '진행상황.md', '오류 및 실패.md']);
+const RECORD_DOCS = new Set(['decisions.md', '진행상황.md', '오류 및 실패.md']);
+const isProtectedDoc = (rel) => PROTECTED_DOCS.has(normRel(rel).toLowerCase());
+const isRecordDoc = (rel) => RECORD_DOCS.has(normRel(rel).toLowerCase());
 function listDocs(p) {
   const dir = ensureProjectFiles(p);
   let dirReal = dir;
@@ -983,9 +1041,11 @@ function listDocs(p) {
 }
 
 const server = http.createServer(async (req, res) => {
-  const url = new URL(req.url, `http://${HOST}:${PORT}`);
-  const route = `${req.method} ${url.pathname}`;
+  let url, route;
   try {
+    try { url = new URL(req.url, `http://${HOST}:${PORT}`); }
+    catch { return send(req, res, 400, { error: '잘못된 주소입니다.' }); }
+    route = `${req.method} ${url.pathname}`;
     const hostName = String(req.headers.host || '').split(':')[0].toLowerCase();
     if (!['127.0.0.1', 'localhost'].includes(hostName)) return send(req, res, 403, { error: '허용되지 않은 호스트입니다.' });
     if (req.headers.origin) {
@@ -1064,15 +1124,16 @@ const server = http.createServer(async (req, res) => {
       const src = path.resolve(root, item.id);
       if (!src.startsWith(root + path.sep)) return send(req, res, 400, { error: '잘못된 항목입니다.' });
       if (item.kind === 'doc') {
+        if (!state.projects.some((x) => x.slug.toLowerCase() === String(item.slug).toLowerCase())) return send(req, res, 409, { error: `원래 프로젝트가 없어 복구하지 않았습니다: ${item.slug}` });
         const dest = path.join(DATA, 'projects', item.slug, ...item.rel.split('/'));
-        if (fs.existsSync(dest)) return send(req, res, 409, { error: `같은 위치에 파일이 이미 있어 복구하지 않았습니다: ${item.rel}` });
+        if (fs.existsSync(dest) || existsCaseInsensitive(dest)) return send(req, res, 409, { error: `같은 위치에 파일이 이미 있어 복구하지 않았습니다: ${item.rel}` });
         fs.mkdirSync(path.dirname(dest), { recursive: true });
         fs.renameSync(src, dest);
         pruneEmptyDirs(path.dirname(src), root);
         return send(req, res, 200, { ok: true, kind: 'doc', label: item.label });
       }
       const dest = path.join(DATA, 'projects', item.slug);
-      if (fs.existsSync(dest)) return send(req, res, 409, { error: `같은 이름의 프로젝트 폴더가 이미 있어 복구하지 않았습니다: ${item.slug}` });
+      if (fs.existsSync(dest) || existsCaseInsensitive(dest) || state.projects.some((x) => x.slug.toLowerCase() === String(item.slug).toLowerCase())) return send(req, res, 409, { error: `같은 이름의 프로젝트가 이미 있어 복구하지 않았습니다: ${item.slug}` });
       let meta = null;
       try { meta = JSON.parse(fs.readFileSync(path.join(src, '.paneldesk-trash.json'), 'utf8')); } catch { /* 옛 휴지통 */ }
       fs.mkdirSync(path.dirname(dest), { recursive: true });
@@ -1084,10 +1145,16 @@ const server = http.createServer(async (req, res) => {
         const proj = { id: id(), name: meta?.name || item.slug, slug: item.slug, figmaUrl: meta?.figmaUrl || '', createdAt: meta?.createdAt || now() };
         state.projects.push(proj);
         if (Array.isArray(meta?.tasks)) for (const x of meta.tasks) {
-          state.tasks.push({ ...x, id: id(), projectId: proj.id, status: x.status === '진행 중' ? '대기' : x.status, queued: undefined, reviewSeq: undefined, updatedAt: now() });
+          if (!x || typeof x !== 'object' || typeof x.title !== 'string') continue;
+          state.tasks.push({ ...x, id: id(), projectId: proj.id, title: x.title.slice(0, 200),
+            status: STATUSES.includes(x.status) && x.status !== '진행 중' ? x.status : '대기',
+            assignee: AGENTS[x.assignee] || x.assignee === 'mistral' ? x.assignee : 'chatgpt', reviewer: AGENTS[x.reviewer] ? x.reviewer : '',
+            queued: undefined, reviewSeq: undefined, updatedAt: now() });
         }
         if (Array.isArray(meta?.messages)) for (const x of meta.messages) {
-          state.messages.push({ ...x, id: id(), projectId: proj.id });
+          if (!x || typeof x !== 'object' || typeof x.text !== 'string') continue;
+          state.messages.push({ ...x, id: id(), projectId: proj.id, text: x.text.slice(0, 20000),
+            role: ['user', 'agent', 'system'].includes(x.role) ? x.role : 'system', agent: sanitizeAgent(x.agent) });
         }
         save();
       }
@@ -1112,7 +1179,7 @@ const server = http.createServer(async (req, res) => {
     if (route === 'GET /api/state') {
       return send(req, res, 200, {
         projects: state.projects.map((p) => ({ ...p, figma: p.figmaUrl ? figmaEmbed(p.figmaUrl) : null })),
-        tasks: state.tasks, messages: state.messages.slice(-200),
+        tasks: state.tasks, messages: (() => { const byProj = new Map(); for (const msg of state.messages) { const arr = byProj.get(msg.projectId) || []; arr.push(msg); byProj.set(msg.projectId, arr); } return [...byProj.values()].flatMap((arr) => arr.slice(-200)); })(),
         // 메시지 상한이 전역이라 오래된 프로젝트 미리보기가 비지 않게 프로젝트별 최근 1개를 따로 싣는다.
         lastMessages: Object.fromEntries(state.projects.map((p) => {
           const last = [...state.messages].reverse().find((msg) => msg.projectId === p.id);
@@ -1434,39 +1501,39 @@ const server = http.createServer(async (req, res) => {
       return send(req, res, 202, { ok: true, agent: t.assignee });
     }
     if ((m = url.pathname.match(/^\/api\/tasks\/([\w-]+)\/review$/)) && req.method === 'POST') {
-      const t = findTask(m[1]);
-      if (!t) return send(req, res, 404, { error: '작업을 찾지 못했습니다.' });
+      const task = findTask(m[1]);
+      if (!task) return send(req, res, 404, { error: '작업을 찾지 못했습니다.' });
       const b = await readBody(req);
-      const p = findProject(t.projectId);
+      const p = findProject(task.projectId);
       if (!p) return send(req, res, 404, { error: '없는 프로젝트입니다.' });
       const note = String(b.note || '').trim().slice(0, 2000);
-      if ([...running.values()].some((e) => e.taskId === t.id)) {
+      if ([...running.values()].some((e) => e.taskId === task.id)) {
         return send(req, res, 409, { error: '실행 중인 작업은 승인/수정 요청할 수 없습니다. 끝나거나 취소한 뒤 해 주세요.' });
       }
-      if (t.status !== '검수') {
-        return send(req, res, 409, { error: `검수 상태의 작업만 승인/수정 요청할 수 있습니다. (현재: ${t.status})` });
+      if (task.status !== '검수') {
+        return send(req, res, 409, { error: `검수 상태의 작업만 승인/수정 요청할 수 있습니다. (현재: ${task.status})` });
       }
       // 큐 대기 중인 검수/작업 실행과 검수 예약 타이머를 무효화한다.
       // 승인 후 검수가 다시 돌거나, 수정 요청과 겹쳐 이중 실행되는 것을 막는다.
-      removeQueued(t.id);
-      t.reviewSeq = (t.reviewSeq || 0) + 1;
+      removeQueued(task.id);
+      task.reviewSeq = (task.reviewSeq || 0) + 1;
       if (b.action === 'approve') {
-        t.status = '완료';
-        if (/^(검수 대기 중|Awaiting review)/.test(String(t.review || ''))) t.review = '';
-        appendDecision(p, t(`작업 승인: ${t.title}${note ? ` — ${note}` : ''}`, `Task approved: ${t.title}${note ? ` — ${note}` : ''}`));
-        addMessage(p.id, 'system', '', t(`작업 '${t.title}'을(를) 승인해 완료로 옮겼습니다.`, `Approved task '${t.title}' and moved it to Done.`));
-        t.updatedAt = now(); save();
+        task.status = '완료';
+        if (/^(검수 대기 중|Awaiting review)/.test(String(task.review || ''))) task.review = '';
+        appendDecision(p, t(`작업 승인: ${task.title}${note ? ` — ${note}` : ''}`, `Task approved: ${task.title}${note ? ` — ${note}` : ''}`));
+        addMessage(p.id, 'system', '', t(`작업 '${task.title}'을(를) 승인해 완료로 옮겼습니다.`, `Approved task '${task.title}' and moved it to Done.`));
+        task.updatedAt = now(); save();
       } else {
-        appendDecision(p, t(`수정 요청: ${t.title}${note ? ` — ${note}` : ''}`, `Changes requested: ${t.title}${note ? ` — ${note}` : ''}`));
-        addMessage(p.id, 'system', '', t(`작업 '${t.title}'에 수정 요청을 남겼습니다.${note ? ` ${note}` : ''}`, `Requested changes on task '${t.title}'.${note ? ` ${note}` : ''}`));
+        appendDecision(p, t(`수정 요청: ${task.title}${note ? ` — ${note}` : ''}`, `Changes requested: ${task.title}${note ? ` — ${note}` : ''}`));
+        addMessage(p.id, 'system', '', t(`작업 '${task.title}'에 수정 요청을 남겼습니다.${note ? ` ${note}` : ''}`, `Requested changes on task '${task.title}'.${note ? ` ${note}` : ''}`));
         // 검수 결과는 재실행이 실제로 끝날 때까지 보존한다 (담당이 바빠 큐에 들어가도 유지).
-        t.updatedAt = now(); save();
+        task.updatedAt = now(); save();
         // 담당 에이전트를 실제로 다시 실행한다. 바쁘면 실행 대기열에 들어간다.
-        execute(t.assignee, p, t, t(
-          `수정 요청을 반영해 작업을 고쳐 주세요.${note ? ` 수정 요청 내용: ${note}` : ''}${t.result ? ` 기존 결과 요약: ${t.result}` : ''}`,
-          `Revise the work to address the change request.${note ? ` Requested changes: ${note}` : ''}${t.result ? ` Previous result summary: ${t.result}` : ''}`));
+        execute(task.assignee, p, task, t(
+          `수정 요청을 반영해 작업을 고쳐 주세요.${note ? ` 수정 요청 내용: ${note}` : ''}${task.result ? ` 기존 결과 요약: ${task.result}` : ''}`,
+          `Revise the work to address the change request.${note ? ` Requested changes: ${note}` : ''}${task.result ? ` Previous result summary: ${task.result}` : ''}`));
       }
-      return send(req, res, 200, { task: t });
+      return send(req, res, 200, { task });
     }
     if ((m = url.pathname.match(/^\/api\/agents\/(\w+)\/toggle$/)) && req.method === 'POST') {
       const aid = m[1];
@@ -1568,9 +1635,9 @@ const server = http.createServer(async (req, res) => {
       };
       const push = (r) => { if (results.length < 50) results.push(r); };
       for (const p of state.projects) {
-        for (const t of state.tasks.filter((x) => x.projectId === p.id)) {
-          const hay = `${t.title}\n${t.desc || ''}\n${t.result || ''}\n${t.review || ''}`;
-          if (hay.toLowerCase().includes(needle)) push({ type: t('작업', 'Task'), projectId: p.id, projectName: p.name, taskId: t.id, title: t.title, snippet: snippet(hay) });
+        for (const task of state.tasks.filter((x) => x.projectId === p.id)) {
+          const hay = `${task.title}\n${task.desc || ''}\n${task.result || ''}\n${task.review || ''}`;
+          if (hay.toLowerCase().includes(needle)) push({ type: t('작업', 'Task'), projectId: p.id, projectName: p.name, taskId: task.id, title: task.title, snippet: snippet(hay) });
         }
         for (const msg of state.messages.filter((x) => x.projectId === p.id)) {
           if (String(msg.text).toLowerCase().includes(needle)) push({ type: t('대화', 'Chat'), projectId: p.id, projectName: p.name, title: msg.role === 'agent' ? (AGENTS[msg.agent]?.name || msg.agent) : msg.role === 'user' ? userName() : t('시스템', 'System'), snippet: snippet(msg.text) });
@@ -1614,7 +1681,7 @@ const server = http.createServer(async (req, res) => {
       if (!p) return send(req, res, 404, { error: '없는 프로젝트입니다.' });
       const f = safeDocPath(p, b.path);
       if (!f) return send(req, res, 400, { error: '프로젝트 폴더 안의 .md 문서만 저장할 수 있습니다.' });
-      if (['decisions.md', '진행상황.md', '오류 및 실패.md'].includes(normRel(b.path))) {
+      if (isRecordDoc(b.path)) {
         return send(req, res, 400, { error: '기록 파일은 기록 탭에서만 수정할 수 있습니다.' });
       }
       if (typeof b.content !== 'string') return send(req, res, 400, { error: '내용이 없습니다.' });
@@ -1627,11 +1694,11 @@ const server = http.createServer(async (req, res) => {
       const b = await readBody(req);
       const p = findProject(b.projectId);
       if (!p) return send(req, res, 404, { error: '없는 프로젝트입니다.' });
+      if (isProtectedDoc(b.path) || isProtectedDoc(b.newPath)) return send(req, res, 400, { error: '규칙·브리프·기록 문서는 이름을 바꿀 수 없습니다.' });
       const from = safeDocPath(p, b.path);
       const to = safeDocPath(p, b.newPath);
       if (!from || !to || !fs.existsSync(from)) return send(req, res, 400, { error: '문서 경로가 올바르지 않습니다.' });
-      if (['rules.md', 'brief.md'].includes(normRel(b.path)) || ['rules.md', 'brief.md'].includes(normRel(b.newPath))) return send(req, res, 400, { error: '규칙·브리프 문서는 이름을 바꿀 수 없습니다.' });
-      if (fs.existsSync(to)) return send(req, res, 409, { error: '같은 이름의 문서가 이미 있습니다.' });
+      if (fs.existsSync(to) || existsCaseInsensitive(to)) return send(req, res, 409, { error: '같은 이름의 문서가 이미 있습니다.' });
       fs.mkdirSync(path.dirname(to), { recursive: true });
       fs.renameSync(from, to);
       return send(req, res, 200, { ok: true, path: b.newPath });
@@ -1640,9 +1707,9 @@ const server = http.createServer(async (req, res) => {
       const b = await readBody(req);
       const p = findProject(b.projectId);
       if (!p) return send(req, res, 404, { error: '없는 프로젝트입니다.' });
+      if (isProtectedDoc(b.path)) return send(req, res, 400, { error: '규칙·브리프·기록 문서는 삭제할 수 없습니다.' });
       const f = safeDocPath(p, b.path);
       if (!f || !fs.existsSync(f)) return send(req, res, 404, { error: '문서를 찾지 못했습니다.' });
-      if (['rules.md', 'brief.md'].includes(normRel(b.path))) return send(req, res, 400, { error: '규칙·브리프 문서는 삭제할 수 없습니다.' });
       // 즉시 삭제 대신 휴지통으로 이동 (복구 가능)
       const trashDir = path.join(DATA, 'trash', `docs-${Date.now()}`, p.slug);
       const dest = path.join(trashDir, normRel(b.path));
@@ -1657,7 +1724,8 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-load();
+// 두 번째 인스턴스가 검수를 중복 실행하거나 state를 쓰지 않게,
+// 포트 확보(listen 성공) 후에만 상태를 불러온다.
 let listenRetries = 0;
 server.on('error', (e) => {
   if (e.code === 'EADDRINUSE' && listenRetries < 20) {
@@ -1669,6 +1737,7 @@ server.on('error', (e) => {
   } else throw e;
 });
 server.listen(PORT, HOST, () => {
+  load();
   console.log(`AI Paneldesk ${APP_VERSION} (${PACKAGE_VERSION}) 실행 중: http://${HOST}:${PORT} (이 컴퓨터에서만 접속 가능)`);
   if (process.argv.includes('--open')) {
     const url = `http://${HOST}:${PORT}`;

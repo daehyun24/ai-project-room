@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.1.2 (package v19) — 2026-12-25
+
+- Fixed English mode freezing the browser tab in an infinite
+  re-translation loop (the English-default package froze on first load).
+- Fixed review approve / request-changes and task search returning
+  HTTP 500, and request-changes re-running with the wrong task.
+- ChatGPT runs no longer fail for users who have not linked Figma;
+  `@Global` rules editing now works for ChatGPT too.
+- Imported backups can no longer inject script via a crafted message
+  `agent` field; record files are protected from rename/delete
+  (case-insensitively), and trash restore conflicts are reported
+  instead of silently corrupting folders.
+- A second instance on the same port no longer runs reviews or writes
+  state; corrupted `state.json` recovery no longer destroys the `.bak`
+  backup, malformed state falls back safely, and Korean project slugs
+  (and their documents) survive restarts.
+- Chat history is returned per project, so busy projects no longer
+  hide other projects' conversations; cancelling the request-changes
+  prompt no longer sends it; fast document switching no longer locks
+  the editor read-only; English review-pending tasks resume after a
+  server restart; a malformed URL no longer crashes the server.
+- Linux: CLI connect no longer claims a terminal opened on headless
+  systems, and `xfce4-terminal` uses the correct argument form.
+
 ## 1.1.1 (package v18) — 2026-12-25
 
 - The ☰ menu "Sponsor" item now opens the GitHub Sponsors page
