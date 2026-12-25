@@ -17,8 +17,8 @@ const DATA = process.env.AI_PROJECT_ROOM_DATA || path.join(ROOT, 'data');
 const PORT = Number(process.env.AI_PROJECT_ROOM_PORT || 8340);
 const HOST = '127.0.0.1';
 const SERVER_STARTED_AT = Date.now();
-const APP_VERSION = '1.1.0';
-const PACKAGE_VERSION = 'v17';
+const APP_VERSION = '1.1.1';
+const PACKAGE_VERSION = 'v18';
 // 패키지별 기본 언어: default-lang.json({"lang":"ko"|"en"}) 또는 환경변수.
 // 사용자가 헤더에서 언어를 바꾸면 그 선택(localStorage + state.lang)이 우선한다.
 function packageDefaultLang() {
@@ -504,13 +504,27 @@ function checkFigmaMcp() {
 
 // ---------- 앱 내 등록·상태·자동실행 (bat 없이 버튼으로) ----------
 // 터미널로 여는 명령은 전부 서버에 고정된 문자열만 쓴다. 요청 값은 명령에 넣지 않는다.
-function openTerminal(title, psScript) {
+function openTerminal(title, psScript, unixCommand) {
   return new Promise((resolve) => {
     let done = false;
     const finish = (e) => { if (!done) { done = true; resolve(e); } };
     try {
-      const child = spawn('cmd', ['/c', 'start', title, 'powershell', '-NoExit', '-ExecutionPolicy', 'Bypass', '-Command', psScript],
-        { detached: true, stdio: 'ignore', windowsHide: false });
+      let cmd, args;
+      if (process.platform === 'win32') {
+        cmd = 'cmd'; args = ['/c', 'start', title, 'powershell', '-NoExit', '-ExecutionPolicy', 'Bypass', '-Command', psScript];
+      } else if (!unixCommand) {
+        finish(new Error('no unix command')); return;
+      } else if (process.platform === 'darwin') {
+        cmd = 'osascript';
+        args = ['-e', `tell application "Terminal" to do script ${JSON.stringify(unixCommand)}`, '-e', 'tell application "Terminal" to activate'];
+      } else {
+        // Linux: 설치된 터미널 에뮬레이터 중 첫 번째를 쓴다. 없으면 오류로 안내 문구를 보여준다.
+        const terms = [['x-terminal-emulator', ['-e']], ['gnome-terminal', ['--']], ['konsole', ['-e']], ['xfce4-terminal', ['-e']], ['xterm', ['-e']]];
+        const found = terms.find(([name]) => (process.env.PATH || '').split(path.delimiter).some((d) => d && fs.existsSync(path.join(d, name))));
+        if (!found) { finish(new Error('no terminal emulator')); return; }
+        cmd = found[0]; args = [...found[1], 'bash', '-lc', `${unixCommand}; exec bash`];
+      }
+      const child = spawn(cmd, args, { detached: true, stdio: 'ignore', windowsHide: false });
       child.on('error', finish);
       child.unref();
       setTimeout(() => finish(null), 300);
@@ -862,7 +876,7 @@ const SERVER_EN_PATTERNS = [
   [/^같은 위치에 파일이 이미 있어 복구하지 않았습니다: (.+)$/, 'A file already exists at that location, so it was not restored: $1'],
   [/^같은 이름의 프로젝트 폴더가 이미 있어 복구하지 않았습니다: (.+)$/, 'A project folder with that name already exists, so it was not restored: $1'],
   [/^검수 상태의 작업만 승인\/수정 요청할 수 있습니다\. \(현재: (.+)\)$/, 'Only tasks in Review can be approved or sent back. (Current: $1)'],
-  [/^터미널을 열지 못했습니다\. PowerShell에서 직접 실행해 주세요: (.+)$/, 'Could not open a terminal. Run this in PowerShell yourself: $1'],
+  [/^터미널을 열지 못했습니다\. (?:PowerShell|터미널)에서 직접 실행해 주세요: (.+)$/, 'Could not open a terminal. Run this yourself: $1'],
   [/^(.+) CLI가 설치돼 있지 않습니다\. 홈 화면 CLI 연결에서 해당 AI 버튼을 눌러 설치와 로그인을 먼저 마쳐 주세요\.$/, '$1 CLI is not installed. Click that AI button under CLI connect on Home to install and sign in first.'],
   [/^Claude에 Figma 등록에 실패했습니다\. 터미널에서 직접 실행해 보세요: (.+)$/, 'Failed to register Figma with Claude. Try running this in a terminal: $1'],
   [/^(.+) 로그인 터미널을 열었습니다\. 창에서 계정 로그인을 마치면 연결됩니다\.$/, 'Opened the $1 login terminal. Finish signing in there to connect.'],
@@ -1127,10 +1141,10 @@ const server = http.createServer(async (req, res) => {
       // 명령은 에이전트별 고정값만 쓴다. 요청 본문은 받지 않으므로 임의 명령 주입이 불가능하다.
       const agent = cliConnect[1];
       const spec = {
-        chatgpt: { label: 'ChatGPT(Codex)', cli: 'codex', installUrl: 'https://chatgpt.com/codex/install.ps1', login: 'codex login', pathDirs: ['%LOCALAPPDATA%\\Programs\\OpenAI\\Codex\\bin', '%USERPROFILE%\\.local\\bin'] },
-        gemini: { label: 'Gemini(Antigravity)', cli: 'agy', installUrl: 'https://antigravity.google/cli/install.ps1', login: 'agy', pathDirs: ['%LOCALAPPDATA%\\agy\\bin'] },
-        claude: { label: 'Claude(Claude Code)', cli: 'claude', installUrl: 'https://claude.ai/install.ps1', login: 'claude', pathDirs: ['%USERPROFILE%\\.local\\bin'] },
-        grok: { label: 'Grok', cli: 'grok', installUrl: 'https://x.ai/cli/unified/install.ps1', login: 'grok login', pathDirs: ['%USERPROFILE%\\.grok\\bin'] },
+        chatgpt: { label: 'ChatGPT(Codex)', cli: 'codex', installUrl: 'https://chatgpt.com/codex/install.ps1', installSh: 'curl -fsSL https://chatgpt.com/codex/install.sh | sh', login: 'codex login', pathDirs: ['%LOCALAPPDATA%\\Programs\\OpenAI\\Codex\\bin', '%USERPROFILE%\\.local\\bin'] },
+        gemini: { label: 'Gemini(Antigravity)', cli: 'agy', installUrl: 'https://antigravity.google/cli/install.ps1', installSh: 'curl -fsSL https://antigravity.google/cli/install.sh | bash', login: 'agy', pathDirs: ['%LOCALAPPDATA%\\agy\\bin'] },
+        claude: { label: 'Claude(Claude Code)', cli: 'claude', installUrl: 'https://claude.ai/install.ps1', installSh: 'curl -fsSL https://claude.ai/install.sh | bash', login: 'claude', pathDirs: ['%USERPROFILE%\\.local\\bin'] },
+        grok: { label: 'Grok', cli: 'grok', installUrl: 'https://x.ai/cli/unified/install.ps1', installSh: 'curl -fsSL https://x.ai/cli/unified/install.sh | bash', login: 'grok login', pathDirs: ['%USERPROFILE%\\.grok\\bin'] },
       }[agent];
       const installed = !!agentAvailability()[agent]?.installed;
       const action = installed ? 'login' : 'install';
@@ -1142,22 +1156,28 @@ const server = http.createServer(async (req, res) => {
         `$env:Path = [Environment]::ExpandEnvironmentVariables('${spec.pathDirs.join(';')};') + [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User') + ';' + $env:Path`,
         `if (Get-Command ${spec.cli} -ErrorAction SilentlyContinue) { Write-Host '설치 완료. 이어서 로그인을 진행합니다.'; ${spec.login} } else { Write-Host '설치는 끝났지만 이 창에서 ${spec.cli} 명령을 찾지 못했습니다. 창을 닫고 AI Paneldesk 홈에서 ${spec.label} 버튼을 다시 눌러 주세요.' }`,
       ].join('; ');
-      const termArgs = installed
-        ? ['/c', 'start', `${spec.label} CLI 연결`, 'cmd', '/k', spec.login]
-        : ['/c', 'start', `${spec.label} CLI 설치·연결`, 'powershell', '-NoExit', '-ExecutionPolicy', 'Bypass', '-Command', installScript];
-      const spawnError = await new Promise((resolve) => {
-        let done = false;
-        const finish = (e) => { if (!done) { done = true; resolve(e); } };
-        try {
-          const child = spawn('cmd', termArgs, { detached: true, stdio: 'ignore', windowsHide: false });
-          child.on('error', finish);
-          child.unref();
-          setTimeout(() => finish(null), 300);
-        } catch (e) { finish(e); }
-      });
+      const isWin = process.platform === 'win32';
+      const unixCommand = installed ? spec.login
+        : `${spec.installSh} && export PATH="$HOME/.local/bin:$HOME/.grok/bin:$PATH" && ${spec.login}`;
+      let spawnError;
+      if (isWin && installed) {
+        spawnError = await new Promise((resolve) => {
+          let done = false;
+          const finish = (e) => { if (!done) { done = true; resolve(e); } };
+          try {
+            const child = spawn('cmd', ['/c', 'start', `${spec.label} CLI 연결`, 'cmd', '/k', spec.login], { detached: true, stdio: 'ignore', windowsHide: false });
+            child.on('error', finish);
+            child.unref();
+            setTimeout(() => finish(null), 300);
+          } catch (e) { finish(e); }
+        });
+      } else {
+        spawnError = await openTerminal(`${spec.label} CLI ${installed ? '연결' : '설치·연결'}`, installScript, unixCommand);
+      }
       if (spawnError) {
-        const direct = installed ? spec.login : `irm ${spec.installUrl} | iex`;
-        return send(req, res, 200, { ok: false, action, reason: `터미널을 열지 못했습니다. PowerShell에서 직접 실행해 주세요: ${direct}` });
+        const direct = installed ? spec.login : (isWin ? `irm ${spec.installUrl} | iex` : unixCommand);
+        const shellName = isWin ? 'PowerShell' : '터미널';
+        return send(req, res, 200, { ok: false, action, reason: `터미널을 열지 못했습니다. ${shellName}에서 직접 실행해 주세요: ${direct}` });
       }
       return send(req, res, 200, {
         ok: true, action,
@@ -1174,13 +1194,13 @@ const server = http.createServer(async (req, res) => {
       }
       // 등록 후 인증 터미널까지 한 번에 연다 (8·9번 bat 대체). 명령은 고정값만.
       const figmaAuth = {
-        chatgpt: { script: "Write-Host '브라우저에서 Figma 계정 승인을 마쳐 주세요.'; codex mcp login figma", manual: '터미널에서 codex mcp login figma 를 실행해 Figma 계정으로 승인하면 연결 완료입니다.' },
-        gemini: { script: "Write-Host 'agy에서 /mcp 입력 -> figma -> Authenticate 로 승인해 주세요.'; agy", manual: '터미널에서 agy를 실행해 /mcp → figma → Authenticate로 승인하면 연결 완료입니다.' },
-        grok: { script: "Write-Host 'grok에서 /mcps 입력 -> figma 선택 -> i 키로 승인해 주세요.'; grok", manual: '터미널에서 grok을 실행해 /mcps → figma → i 로 승인하면 연결 완료입니다.' },
-        claude: { script: "Write-Host 'claude에서 /mcp 입력 -> figma -> 로그인으로 승인해 주세요.'; claude", manual: '터미널에서 claude 를 실행해 /mcp → figma 에서 Figma 계정으로 승인하면 연결 완료입니다.' },
+        chatgpt: { script: "Write-Host '브라우저에서 Figma 계정 승인을 마쳐 주세요.'; codex mcp login figma", manual: '터미널에서 codex mcp login figma 를 실행해 Figma 계정으로 승인하면 연결 완료입니다.', unix: 'codex mcp login figma' },
+        gemini: { script: "Write-Host 'agy에서 /mcp 입력 -> figma -> Authenticate 로 승인해 주세요.'; agy", manual: '터미널에서 agy를 실행해 /mcp → figma → Authenticate로 승인하면 연결 완료입니다.', unix: 'agy' },
+        grok: { script: "Write-Host 'grok에서 /mcps 입력 -> figma 선택 -> i 키로 승인해 주세요.'; grok", manual: '터미널에서 grok을 실행해 /mcps → figma → i 로 승인하면 연결 완료입니다.', unix: 'grok' },
+        claude: { script: "Write-Host 'claude에서 /mcp 입력 -> figma -> 로그인으로 승인해 주세요.'; claude", manual: '터미널에서 claude 를 실행해 /mcp → figma 에서 Figma 계정으로 승인하면 연결 완료입니다.', unix: 'claude' },
       }[agent];
       const openFigmaAuth = async () => {
-        const err = await openTerminal(`${CLI_LABEL[agent]} Figma 인증`, figmaAuth.script);
+        const err = await openTerminal(`${CLI_LABEL[agent]} Figma 인증`, figmaAuth.script, figmaAuth.unix);
         figmaMcpCache = { at: 0, value: figmaMcpCache.value };
         return err
           ? `등록됐습니다. ${figmaAuth.manual}`
@@ -1650,7 +1670,12 @@ server.on('error', (e) => {
 });
 server.listen(PORT, HOST, () => {
   console.log(`AI Paneldesk ${APP_VERSION} (${PACKAGE_VERSION}) 실행 중: http://${HOST}:${PORT} (이 컴퓨터에서만 접속 가능)`);
-  if (process.argv.includes('--open') && process.platform === 'win32') {
-    import('node:child_process').then(({ execFile }) => execFile('cmd', ['/c', 'start', '', `http://${HOST}:${PORT}`]));
+  if (process.argv.includes('--open')) {
+    const url = `http://${HOST}:${PORT}`;
+    import('node:child_process').then(({ execFile }) => {
+      if (process.platform === 'win32') execFile('cmd', ['/c', 'start', '', url]);
+      else if (process.platform === 'darwin') execFile('open', [url]);
+      else execFile('xdg-open', [url]);
+    }).catch(() => { /* 브라우저 열기 실패는 서버 실행에 영향 없음 */ });
   }
 });

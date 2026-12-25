@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.1.1 (package v18) — 2026-12-25
+
+- The ☰ menu "Sponsor" item now opens the GitHub Sponsors page
+  (https://github.com/sponsors/daehyun24) instead of a "coming soon"
+  toast.
+- Fixed the Figma design tab staying blank on refresh when no Figma
+  file is linked; the empty state (with the link form) now renders.
+- macOS/Linux: CLI connect buttons use each vendor's official
+  `install.sh` in a terminal (with the command shown as a fallback if
+  no terminal can be opened), Figma auth opens a terminal the same
+  way, `--open` works, the Windows-only autostart menu item is
+  hidden, and the Codex `windows.sandbox` option is only passed on
+  Windows.
+
 ## 1.1.0 (package v17) — 2026-12-25
 
 - English mode now covers agent prompts/replies, server errors, dialogs,

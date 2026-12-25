@@ -2,7 +2,7 @@
 
 [English README](README.md)
 
-**버전 1.1.0** (패키지 v17) · 변경 이력은 [CHANGELOG.md](CHANGELOG.md) 참고.
+**버전 1.1.1** (패키지 v18) · 변경 이력은 [CHANGELOG.md](CHANGELOG.md) 참고.
 
 사업 프로젝트를 AI 모델들과 함께 진행하는 로컬 전용 워크스페이스입니다.
 왼쪽 작업 보드, 가운데 문서·디자인(Figma) 산출물, 오른쪽 에이전트 대화로 구성됩니다.
