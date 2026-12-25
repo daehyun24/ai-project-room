@@ -17,8 +17,8 @@ const DATA = process.env.AI_PROJECT_ROOM_DATA || path.join(ROOT, 'data');
 const PORT = Number(process.env.AI_PROJECT_ROOM_PORT || 8340);
 const HOST = '127.0.0.1';
 const SERVER_STARTED_AT = Date.now();
-const APP_VERSION = '1.1.2';
-const PACKAGE_VERSION = 'v19';
+const APP_VERSION = '1.1.3';
+const PACKAGE_VERSION = 'v20';
 // 패키지별 기본 언어: default-lang.json({"lang":"ko"|"en"}) 또는 환경변수.
 // 사용자가 헤더에서 언어를 바꾸면 그 선택(localStorage + state.lang)이 우선한다.
 function packageDefaultLang() {
@@ -96,6 +96,9 @@ function seed() {
 }
 const VALID_AGENTS = [...Object.keys(AGENTS), 'mistral'];
 const sanitizeAgent = (a) => (VALID_AGENTS.includes(a) ? a : '');
+// 구버전 백업/휴지통의 mistral 담당·검수자는 가져오는 즉시 claude로 바꾼다 (load 마이그레이션은 재실행되지 않음).
+const normalizeAssignee = (a) => (a === 'mistral' ? 'claude' : (AGENTS[a] ? a : 'chatgpt'));
+const normalizeReviewer = (a) => (a === 'mistral' ? 'claude' : (AGENTS[a] ? a : ''));
 // 파싱은 되지만 모양이 깨진 state(projects:[null] 등)도 손상으로 보고 .bak으로 넘어간다.
 // 쓸 수 있는 항목만 남기고 나머지는 버려 크래시 루프를 막는다.
 function sanitizeState(raw) {
@@ -791,7 +794,7 @@ function importBackup(buf) {
   let name = baseName;
   if (state.projects.some((x) => x.name === name)) name = `${baseName} (${t('가져옴', 'imported')})`.slice(0, 60);
   let slug = slugify(name), n = 2;
-  while (state.projects.some((x) => x.slug === slug) || fs.existsSync(path.join(DATA, 'projects', slug))) slug = `${slugify(name)}-${n++}`;
+  while (state.projects.some((x) => x.slug.toLowerCase() === slug.toLowerCase()) || fs.existsSync(path.join(DATA, 'projects', slug)) || existsCaseInsensitive(path.join(DATA, 'projects', slug))) slug = `${slugify(name)}-${n++}`;
   const proj = { id: id(), name, slug, figmaUrl: typeof meta?.project?.figmaUrl === 'string' ? meta.project.figmaUrl : '', createdAt: now() };
   state.projects.push(proj);
   const dir = ensureProjectFiles(proj);
@@ -810,8 +813,8 @@ function importBackup(buf) {
       state.tasks.push({
         id: id(), projectId: proj.id, title: x.title.slice(0, 200), desc: String(x.desc || '').slice(0, 20000),
         status: STATUSES.includes(x.status) && x.status !== '진행 중' ? x.status : '대기',
-        assignee: AGENTS[x.assignee] || x.assignee === 'mistral' ? x.assignee : 'chatgpt',
-        reviewer: AGENTS[x.reviewer] ? x.reviewer : '',
+        assignee: normalizeAssignee(x.assignee),
+        reviewer: normalizeReviewer(x.reviewer),
         kind: ['design', 'doc', 'review', 'research'].includes(x.kind) ? x.kind : 'doc',
         timeoutMin: [5, 10, 15, 20, 30, 60].includes(Number(x.timeoutMin)) ? Number(x.timeoutMin) : 0,
         result: String(x.result || '').slice(0, 5000), review: String(x.review || '').slice(0, 5000),
@@ -902,9 +905,9 @@ const SERVER_EN = {
   '기록 파일은 기록 탭에서만 수정할 수 있습니다.': 'Record files can only be edited in the Records tab.',
   '같은 이름의 문서가 이미 있습니다.': 'A document with that name already exists.',
   '문서 경로가 올바르지 않습니다.': 'Invalid document path.',
-  '규칙·브리프 문서는 이름을 바꿀 수 없습니다.': 'Rules/brief documents cannot be renamed.',
-  '규칙·브리프 문서는 삭제할 수 없습니다.': 'Rules/brief documents cannot be deleted.',
-  '없는 주소입니다.': 'Not found.', '서버 오류가 발생했습니다.': 'A server error occurred.',
+  '규칙·브리프·기록 문서는 이름을 바꿀 수 없습니다.': 'Rules/brief/record documents cannot be renamed.',
+  '규칙·브리프·기록 문서는 삭제할 수 없습니다.': 'Rules/brief/record documents cannot be deleted.',
+  '없는 주소입니다.': 'Not found.', '잘못된 주소입니다.': 'Invalid URL.', '서버 오류가 발생했습니다.': 'A server error occurred.',
   '요청 본문이 너무 큽니다.': 'Request body too large.',
   'enabled는 true 또는 false여야 합니다.': 'enabled must be true or false.',
   '자동 실행은 Windows에서만 설정할 수 있습니다.': 'Autostart can only be set on Windows.',
@@ -928,6 +931,8 @@ const SERVER_EN = {
 const SERVER_EN_PATTERNS = [
   [/^같은 위치에 파일이 이미 있어 복구하지 않았습니다: (.+)$/, 'A file already exists at that location, so it was not restored: $1'],
   [/^같은 이름의 프로젝트 폴더가 이미 있어 복구하지 않았습니다: (.+)$/, 'A project folder with that name already exists, so it was not restored: $1'],
+  [/^같은 이름의 프로젝트가 이미 있어 복구하지 않았습니다: (.+)$/, 'A project with that name already exists, so it was not restored: $1'],
+  [/^원래 프로젝트가 없어 복구하지 않았습니다: (.+)$/, 'The original project no longer exists, so it was not restored: $1'],
   [/^검수 상태의 작업만 승인\/수정 요청할 수 있습니다\. \(현재: (.+)\)$/, 'Only tasks in Review can be approved or sent back. (Current: $1)'],
   [/^터미널을 열지 못했습니다\. (?:PowerShell|터미널)에서 직접 실행해 주세요: (.+)$/, 'Could not open a terminal. Run this yourself: $1'],
   [/^(.+) CLI가 설치돼 있지 않습니다\. 홈 화면 CLI 연결에서 해당 AI 버튼을 눌러 설치와 로그인을 먼저 마쳐 주세요\.$/, '$1 CLI is not installed. Click that AI button under CLI connect on Home to install and sign in first.'],
@@ -1148,7 +1153,7 @@ const server = http.createServer(async (req, res) => {
           if (!x || typeof x !== 'object' || typeof x.title !== 'string') continue;
           state.tasks.push({ ...x, id: id(), projectId: proj.id, title: x.title.slice(0, 200),
             status: STATUSES.includes(x.status) && x.status !== '진행 중' ? x.status : '대기',
-            assignee: AGENTS[x.assignee] || x.assignee === 'mistral' ? x.assignee : 'chatgpt', reviewer: AGENTS[x.reviewer] ? x.reviewer : '',
+            assignee: normalizeAssignee(x.assignee), reviewer: normalizeReviewer(x.reviewer),
             queued: undefined, reviewSeq: undefined, updatedAt: now() });
         }
         if (Array.isArray(meta?.messages)) for (const x of meta.messages) {
@@ -1375,7 +1380,9 @@ const server = http.createServer(async (req, res) => {
       if (!name) return send(req, res, 400, { error: '프로젝트 이름을 입력해 주세요.' });
       if (name.length > 60) return send(req, res, 400, { error: '프로젝트 이름은 60자까지 가능합니다.' });
       let slug = slugify(name), n = 2;
-      while (state.projects.some((p) => p.slug === slug)) slug = `${slugify(name)}-${n++}`;
+      while (state.projects.some((p) => p.slug.toLowerCase() === slug.toLowerCase())
+        || fs.existsSync(path.join(DATA, 'projects', slug))
+        || existsCaseInsensitive(path.join(DATA, 'projects', slug))) slug = `${slugify(name)}-${n++}`;
       const p = { id: id(), name, slug, figmaUrl: '', createdAt: now() };
       state.projects.push(p); ensureProjectFiles(p); save();
       addMessage(p.id, 'system', '', t(`프로젝트 '${name}'을(를) 만들었습니다.`, `Created project '${name}'.`));
