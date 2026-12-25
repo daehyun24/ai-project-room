@@ -571,7 +571,7 @@ new MutationObserver(() => { if (LANG === 'en' && !i18nApplying) applyI18n(); })
   .observe(document.body, { childList: true, subtree: true, characterData: true });
 applyI18n();
 
-let S = null, projectId = null, tab = 'design', docPath = 'brief.md', docDirty = false, figmaEmbedUrl = '', lastAutoRefresh = 0, wasRunning = false, docView = 'wysiwyg', mentionIdx = 0, mentionItems = [], openAgent = null, usageLoading = false;
+let S = null, projectId = null, tab = 'design', docPath = 'brief.md', docDirty = false, figmaEmbedUrl = '__reset__', lastAutoRefresh = 0, wasRunning = false, docView = 'wysiwyg', mentionIdx = 0, mentionItems = [], openAgent = null, usageLoading = false;
 let serverDown = false;
 const AGENT_LABEL = { chatgpt: 'ChatGPT', gemini: 'Gemini', claude: 'Claude', grok: 'Grok' };
 const agentLabel = (id) => AGENT_LABEL[id] || (id === 'mistral' ? 'Mistral' : id); // mistral은 교체 전 기록 표시용
@@ -1633,7 +1633,7 @@ schedulePoll();
 
 // ---------- 헤더 메뉴 ----------
 // 후원 링크가 정해지면 이 상수만 교체하면 된다.
-const SPONSOR_URL = '';
+const SPONSOR_URL = 'https://github.com/sponsors/daehyun24';
 const DEVELOPER_GITHUB = 'https://github.com/daehyun24';
 const menuDrop = $('#menuDrop');
 function closeMenu() { menuDrop.classList.remove('open'); $('#menuBtn').setAttribute('aria-expanded', 'false'); }
@@ -1645,7 +1645,7 @@ function fmtUptime(sec) {
 async function loadMenuStatus() {
   try {
     const as = await api('GET', '/api/autostart').catch(() => null);
-    if (as?.autostart) $('#menuAutostart').textContent = as.autostart.enabled ? 'Windows 자동 실행 끄기' : 'Windows 자동 실행 켜기';
+    if (as?.autostart) { $('#menuAutostart').style.display = as.autostart.supported ? '' : 'none'; $('#menuAutostart').textContent = as.autostart.enabled ? 'Windows 자동 실행 끄기' : 'Windows 자동 실행 켜기'; }
     const st = await api('GET', '/api/status');
     $('#menuStatus').innerHTML = `<b>버전·상태</b><br>AI Paneldesk ${esc(st.version || '-')} (${esc(st.packageVersion || '-')})<br>가동 시간 ${fmtUptime(st.uptimeSeconds)}<br>데이터 폴더 ${esc(st.dataDir)}`;
   } catch { $('#menuStatus').textContent = '버전·상태를 불러오지 못했습니다.'; }
