@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.1.0 (package v17) — 2026-12-25
+
+- English mode now covers agent prompts/replies, server errors, dialogs,
+  toasts, modals, and the full manual; dates follow the selected language.
+- Project backups include task cards and chat; backup zips can be imported
+  back as a project from the menu.
+- Task cards: status-tinted glass, owner/reviewer avatar chips, elapsed
+  run time, and buttons that wrap instead of overflowing in English.
+- Run time limits are per task kind (design/research 15 min, docs/review
+  10 min, chat 10 min) with a per-task override when creating a task.
+- Trash can be emptied or items deleted forever; restoring a project
+  brings back its original name, tasks, and chat.
+- Packages can set the first-run language via `default-lang.json`
+  (English-default and Korean-default builds from the same code); the
+  Korean-default build seeds a Korean sample project, starter tasks,
+  `brief.md` / `rules.md` templates, and default user name.
+- README documents the Windows-only package and the macOS/Linux
+  `node server.mjs` source route.
+
 ## 1.0.0 (package v16) — 2026-12-25
 
 - First-run seed is now a neutral English "Sample Project" with three

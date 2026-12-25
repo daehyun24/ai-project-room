@@ -6,7 +6,7 @@ and wait for your approval.
 
 [한국어 README](README.ko.md)
 
-**Version 1.0.0** (package v16) · See [CHANGELOG.md](CHANGELOG.md).
+**Version 1.1.0** (package v17) · See [CHANGELOG.md](CHANGELOG.md).
 
 AI Paneldesk is a local-only workspace for running projects with multiple
 AI models. Task board on the left, documents and Figma design in the
@@ -29,10 +29,17 @@ Roles can be changed anytime in the room. Claude Code requires a paid
 Claude plan (Pro or above). You don't need all four — switch off the
 agents you don't have.
 
-The UI supports Korean and English. It follows your browser language by
-default, and the EN / 한국어 button in the header switches anytime.
+The UI supports Korean and English, including agent replies, dialogs, and
+the manual. Release packages come in English-default and Korean-default
+builds (`default-lang.json` in the package sets the first-run language);
+the EN / 한국어 button in the header switches anytime and your choice is
+remembered.
 
-## Getting started (Windows)
+## Getting started (Windows package)
+
+The downloadable package is **Windows-only**: it bundles Node.js and the
+`1-start-paneldesk.bat` launcher, and CLI install/autostart helpers use
+Windows terminals.
 
 All registration and settings happen with buttons inside the app. The only
 file you run is the one that starts the server the first time.
@@ -58,6 +65,20 @@ file you run is the one that starts the server the first time.
 
 Never type passwords, verification codes, API keys, or tokens into chat
 or files. All logins happen in the browser windows the official CLIs open.
+
+### macOS / Linux (from source)
+
+There is no packaged build for macOS/Linux yet. With Node.js 20+ and the
+agent CLIs installed and signed in yourself, run from the source folder:
+
+```sh
+node server.mjs
+```
+
+Then open http://127.0.0.1:8340. The in-app CLI install buttons and
+Windows autostart do not apply there; install/sign in to each CLI in your
+own terminal first. Set the default UI language with
+`AI_PANELDESK_DEFAULT_LANG=en node server.mjs` (or `ko`).
 
 ## Connecting Figma (once per agent)
 
@@ -165,10 +186,11 @@ the chip again.
 
 - Restart/shutdown server, AI status, refresh usage, Windows autostart
   on/off, all agents on/off.
-- Project backup: download a whole project folder as a zip. From home,
-  you pick the project first.
-- Trash: restore deleted documents and projects. Task cards and chat do
-  not go to Trash.
+- Project backup: download a zip with the project files, task cards, and
+  chat. From home, you pick the project first. **Import project** restores
+  a backup zip as a new project.
+- Trash: restore deleted documents and projects (original name, tasks,
+  and chat included), delete items forever, or empty the trash.
 - Keyboard shortcuts, the built-in manual, version & status, and the
   developer's GitHub link.
 - Header search covers chat, tasks, and documents (not rules/records).
@@ -186,7 +208,8 @@ Back up with the menu's project backup, or copy the `data/` folder.
 ## Known limits
 
 - Local, single-user only. It does not defend against other programs on
-  the same computer.
+  the same computer. The packaged build is Windows-only (see above for
+  the macOS/Linux source route).
 - CLI connect chips show install/registration only. Verify login and
   OAuth validity by actually running an agent.
 - The run queue is in memory; restarting the server drops queued runs
