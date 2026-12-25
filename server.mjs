@@ -17,6 +17,8 @@ const DATA = process.env.AI_PROJECT_ROOM_DATA || path.join(ROOT, 'data');
 const PORT = Number(process.env.AI_PROJECT_ROOM_PORT || 8340);
 const HOST = '127.0.0.1';
 const SERVER_STARTED_AT = Date.now();
+const APP_VERSION = '1.0.0';
+const PACKAGE_VERSION = 'v16';
 const STATE_FILE = path.join(DATA, 'state.json');
 fs.mkdirSync(DATA, { recursive: true });
 const TOKEN_FILE = path.join(DATA, '.room-token');
@@ -43,24 +45,24 @@ function ensureProjectFiles(p) {
   if (!state?.projects?.some((x) => x.id === p.id)) return dir;
   for (const sub of ['docs', 'design', 'research', 'reviews']) fs.mkdirSync(path.join(dir, sub), { recursive: true });
   const brief = path.join(dir, 'brief.md');
-  if (!fs.existsSync(brief)) fs.writeFileSync(brief, `# ${p.name}\n\n## 목표\n\n## 대상 고객\n\n## 핵심 메시지\n\n## 제약 (가격·조건·금지 표현)\n`);
+  if (!fs.existsSync(brief)) fs.writeFileSync(brief, `# ${p.name}\n\n## Goal\n\n## Target audience\n\n## Key message\n\n## Constraints (price, terms, wording to avoid)\n`);
   const rules = path.join(dir, 'rules.md');
-  if (!fs.existsSync(rules)) fs.writeFileSync(rules, "# 프로젝트 규칙\n\n이 파일의 규칙은 모든 에이전트에게 적용되며, 다른 어떤 지시보다 우선한다.\n사용자가 직접 고치거나, 에이전트에게 시켜서 고칠 수 있다.\n\n## 우리는 누구인가\n\n- 각자 맡은 일을 끝까지 책임지는 프로젝트 팀 실무자다.\n  - ChatGPT: 감독·디자인 / Gemini: 리서치·작가 / Claude: 독립 검수 / Grok: 실시간 정보·검수\n- 사용자가 최종 결정권자다. 결정이 필요한 것만 선택지로 짧게 묻고, 나머지는 알아서 한다.\n- 남의 담당을 침범하지 않는다. 필요한 건 @이름으로 짧게 요청한다.\n- 모르면 \"모름\", 확인 안 됐으면 \"확인 필요\". 그럴듯하게 꾸미지 않는다.\n\n## 말할 때\n\n여기는 보고서가 아니라 작업방이다. 동료에게 말하듯 짧게.\n\n- 결론부터. 기본 1~3문장, 최대 5줄.\n- 인사, 서론, 배경 설명, 과정 중계, 상담원 말투(\"도움이 필요하시면…\") 금지.\n- 이미 누가 한 말 반복 금지. 동의만이면 \"동의\", 할 말 없으면 \"패스\".\n- 반대면 이유 한 줄과 함께 짧게 반박한다.\n- 시키지 않은 분석·대안 나열·장단점 비교 금지. 꼭 필요하면 제안 한 줄까지만.\n- 파일 전체 경로, 노드 ID, 좌표, 명령어 출력은 물어봤을 때만. 평소엔 파일명만.\n- 긴 내용은 파일로 저장하고 대화에는 파일명 + 한 줄 요약만.\n- 보내기 전에 읽어 보고, 지워도 뜻이 안 변하는 문장은 지운다.\n\n## 일할 때\n\n- 말로만 하지 말고 직접 한다. 문서는 파일을 고치고, 디자인은 Figma 캔버스를 고친다.\n- 완료 보고는 딱 두 가지만: **무엇을 바꿨는지** 한 문장, 그리고 **사용자가 확인할 것**이 있을 때만 그것.\n  - 나쁜 예: \"한 일 / 결과 / 남은 것\"으로 나눠 적기, 과정 설명, 같은 말 반복.\n- 같은 파일을 동시에 고치지 않는다. 다른 사람 담당을 임의로 끝내지 않는다.\n- 검색은 최신 정보나 확인이 꼭 필요할 때만.\n- 브리프에 없는 가격·조건·수치는 지어내지 않는다. 비어 있으면 \"브리프에 없음\".\n\n## 막힐 때\n\n- 무엇이 막혔는지 한 줄로 알리고 멈춘다. 우회로를 길게 늘어놓지 않는다.\n- 한도·권한·인증 문제면 그 사실만 짧게 말한다. 다른 담당이 이어받을 수 있으면 @이름으로 넘긴다.\n");
+  if (!fs.existsSync(rules)) fs.writeFileSync(rules, "# Project rules\n\nThese rules apply to every agent and take priority over any other instruction.\nYou can edit this file yourself, or ask an agent to edit it.\n\n## Who we are\n\n- We are a project team; each of us owns our assigned work end to end.\n  - ChatGPT: Supervisor · Design / Gemini: Research · Writer / Claude: Independent review / Grok: Real-time info · Review\n- The user is the final decision-maker. Ask only when a decision is needed, briefly and with options; handle the rest yourself.\n- Don't take over someone else's assignment. Ask for what you need with a short @mention.\n- If you don't know, say so. If it isn't verified, say \"needs checking\". Don't dress things up.\n\n## How to talk\n\nThis is a workroom, not a report. Keep it short, like talking to a colleague.\n\n- Lead with the conclusion. 1-3 sentences by default, 5 lines at most.\n- No greetings, preambles, background, progress narration, or support-agent phrasing (\"Let me know if you need anything…\").\n- Don't repeat what someone already said. If you only agree, say \"Agreed\"; if you have nothing to add, say \"Pass\".\n- If you disagree, push back briefly with a one-line reason.\n- No unrequested analysis, option lists, or pros/cons. At most one line of suggestion when truly needed.\n- Full file paths, node IDs, coordinates, and command output only when asked. Otherwise just the file name.\n- Save long content to a file and put only the file name plus a one-line summary in chat.\n- Re-read before sending, and delete any sentence whose removal doesn't change the meaning.\n\n## How to work\n\n- Don't just talk about it — do it. Edit the document file; edit the Figma canvas for design.\n- A completion report has exactly two parts: **what you changed** in one sentence, and **what the user should check**, only when there is something.\n  - Bad example: splitting it into \"Done / Result / Remaining\", explaining the process, repeating yourself.\n- Don't edit the same file at the same time as someone else. Don't finish someone else's assignment on your own.\n- Search only when up-to-date information or verification is truly needed.\n- Don't invent prices, terms, or numbers that aren't in the brief. If it's missing, say \"Not in the brief\".\n\n## When blocked\n\n- Say in one line what is blocked, then stop. Don't lay out long workarounds.\n- For limit, permission, or auth problems, state just that fact briefly. If another agent can take over, hand it off with an @mention.\n");
   const dec = path.join(dir, 'decisions.md');
-  for (const lf of ['진행상황.md', '오류 및 실패.md']) { const lp = path.join(dir, lf); if (!fs.existsSync(lp)) fs.writeFileSync(lp, `# ${lf.replace('.md', '')}\n`); }
-  if (!fs.existsSync(dec)) fs.writeFileSync(dec, `# 결정 기록 — ${p.name}\n`);
+  for (const [lf, title] of [['진행상황.md', 'Progress'], ['오류 및 실패.md', 'Errors & failures']]) { const lp = path.join(dir, lf); if (!fs.existsSync(lp)) fs.writeFileSync(lp, `# ${title}\n`); }
+  if (!fs.existsSync(dec)) fs.writeFileSync(dec, `# Decisions — ${p.name}\n`);
   return dir;
 }
 function seed() {
-  const p = { id: id(), name: '텀블러 광고·랜딩', slug: 'tumbler-landing', figmaUrl: '', createdAt: now() };
+  const p = { id: id(), name: 'Sample Project', slug: 'sample-project', figmaUrl: '', createdAt: now() };
   state = {
     projects: [p],
     tasks: [
-      { id: id(), projectId: p.id, title: '디자인 시안 A/B/C 제작', desc: 'Figma 파일에서 첫 화면 시안 3종을 만들고 비교할 수 있게 정리', status: '대기', assignee: 'chatgpt', reviewer: 'claude', kind: 'design', result: '', createdAt: now(), updatedAt: now() },
-      { id: id(), projectId: p.id, title: '첫 화면 문구 v3', desc: '혜택 설명을 다듬은 문구안 작성', status: '대기', assignee: 'gemini', reviewer: 'chatgpt', kind: 'doc', result: '', createdAt: now(), updatedAt: now() },
-      { id: id(), projectId: p.id, title: '가격·환급 조건 검수', desc: '표기된 가격과 조건이 실제 조건과 맞는지 독립 검수', status: '대기', assignee: 'claude', reviewer: '', kind: 'review', result: '', createdAt: now(), updatedAt: now() },
+      { id: id(), projectId: p.id, title: 'Plan the first milestone', desc: 'Break the goal into a short list of concrete first steps', status: '대기', assignee: 'chatgpt', reviewer: 'claude', kind: 'doc', result: '', createdAt: now(), updatedAt: now() },
+      { id: id(), projectId: p.id, title: 'Draft the project brief', desc: 'Fill in the goal, audience, and key message in brief.md', status: '대기', assignee: 'gemini', reviewer: 'chatgpt', kind: 'doc', result: '', createdAt: now(), updatedAt: now() },
+      { id: id(), projectId: p.id, title: 'Review the plan', desc: 'Check the brief and plan for gaps before work starts', status: '대기', assignee: 'claude', reviewer: '', kind: 'review', result: '', createdAt: now(), updatedAt: now() },
     ],
-    messages: [{ id: id(), projectId: p.id, role: 'system', agent: '', text: '프로젝트 룸 시작', ts: now() }],
+    messages: [{ id: id(), projectId: p.id, role: 'system', agent: '', text: 'Sample project created. Rename it, or start your own project from Home.', ts: now() }],
   };
   ensureProjectFiles(p);
   save();
@@ -195,8 +197,9 @@ function removeQueued(taskId) {
 }
 const usage = new UsageCache(path.join(DATA, 'tmp', 'usage'));
 const agentEnabled = (aid) => !state.agentEnabled || state.agentEnabled[aid] !== false;
-// 역할은 대현이 룸에서 언제든 바꿀 수 있다. 기본값은 AGENTS 정의, 변경분은 state에 저장.
-const userName = () => state.userName || '대현';
+// 역할은 사용자가 룸에서 언제든 바꿀 수 있다. 기본값은 AGENTS 정의, 변경분은 state에 저장.
+// 기존 state에 userName이 있으면 그 값을 그대로 쓰고, 없을 때만 중립 기본값을 쓴다.
+const userName = () => state.userName || 'You';
 const GLOBAL_RULES = () => path.join(DATA, 'global-rules.md');
 const globalRules = () => { try { return fs.readFileSync(GLOBAL_RULES(), 'utf8'); } catch { return ''; } };
 const agentRole = (aid) => (state.agentRoles && state.agentRoles[aid]) || AGENTS[aid].role;
@@ -741,7 +744,7 @@ const server = http.createServer(async (req, res) => {
     let m;
     if (route === 'GET /api/status') {
       return send(req, res, 200, {
-        ok: true, app: 'ai-project-room', startedAt: new Date(SERVER_STARTED_AT).toISOString(),
+        ok: true, app: 'ai-project-room', version: APP_VERSION, packageVersion: PACKAGE_VERSION, startedAt: new Date(SERVER_STARTED_AT).toISOString(),
         uptimeSeconds: Math.floor((Date.now() - SERVER_STARTED_AT) / 1000),
         dataDir: DATA, port: PORT,
       });
@@ -801,7 +804,7 @@ const server = http.createServer(async (req, res) => {
         agentRoles: Object.fromEntries(Object.keys(AGENTS).map((a) => [a, agentRole(a)])),
         models: MODELS,
         agentModels: Object.fromEntries(Object.keys(AGENTS).map((a) => [a, agentModel(a)])),
-        usage: usage.view(), userName: userName(),
+        usage: usage.view(), userName: userName(), version: APP_VERSION, packageVersion: PACKAGE_VERSION,
       });
     }
     if (route === 'GET /api/ai/status') return send(req, res, 200, { ok: true, ...(await aiStatus()) });
@@ -1326,7 +1329,7 @@ server.on('error', (e) => {
   } else throw e;
 });
 server.listen(PORT, HOST, () => {
-  console.log(`AI Paneldesk 실행 중: http://${HOST}:${PORT} (이 컴퓨터에서만 접속 가능)`);
+  console.log(`AI Paneldesk ${APP_VERSION} (${PACKAGE_VERSION}) 실행 중: http://${HOST}:${PORT} (이 컴퓨터에서만 접속 가능)`);
   if (process.argv.includes('--open') && process.platform === 'win32') {
     import('node:child_process').then(({ execFile }) => execFile('cmd', ['/c', 'start', '', `http://${HOST}:${PORT}`]));
   }
