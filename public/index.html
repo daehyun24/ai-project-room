@@ -531,11 +531,14 @@ const tr = (v) => (LANG === 'en' ? trText(String(v)) : String(v));
 const confirmT = (m) => window.confirm(tr(m));
 const promptT = (m, d) => window.prompt(tr(m), d);
 const alertT = (m) => window.alert(tr(m));
-let i18nApplying = false;
+let i18nApplying = false, i18nObserver = null;
 function applyI18n() {
   document.documentElement.lang = LANG;
   document.title = LANG === 'en' ? 'AI Paneldesk' : 'AI Paneldesk — AI 프로젝트 룸';
-  const btn = document.getElementById('langBtn'); if (btn) btn.textContent = LANG === 'en' ? '한국어' : 'EN';
+  // 같은 값 재대입도 텍스트 노드를 교체해 mutation이 생기므로, 다를 때만 바꾼다 (옵저버 무한 루프 방지).
+  const btn = document.getElementById('langBtn');
+  const wantBtn = LANG === 'en' ? '한국어' : 'EN';
+  if (btn && btn.textContent !== wantBtn) btn.textContent = wantBtn;
   if (LANG !== 'en' || i18nApplying) return;
   i18nApplying = true;
   try {
@@ -557,7 +560,12 @@ function applyI18n() {
         if (cur !== out) el.setAttribute(attr, out);
       }
     });
-  } finally { i18nApplying = false; }
+  } finally {
+    // 옵저버 콜백은 마이크로태스크로 늦게 실행돼 i18nApplying 가드만으로는 자기 mutation을 못 막는다.
+    // 동기 실행 중 쌓인 기록은 전부 자기 자신이 만든 것이므로 비우고 가드를 푼다.
+    if (i18nObserver) i18nObserver.takeRecords();
+    i18nApplying = false;
+  }
 }
 function setLang(l) {
   LANG = l; localStorage.setItem('paneldesk-lang', l);
@@ -567,8 +575,8 @@ function setLang(l) {
   if (S) { render._boardSig = ''; render._agentsSig = ''; render(); if (homeOpen) renderHome(); }
 }
 document.getElementById('langBtn').onclick = () => setLang(LANG === 'en' ? 'ko' : 'en');
-new MutationObserver(() => { if (LANG === 'en' && !i18nApplying) applyI18n(); })
-  .observe(document.body, { childList: true, subtree: true, characterData: true });
+i18nObserver = new MutationObserver(() => { if (LANG === 'en' && !i18nApplying) applyI18n(); });
+i18nObserver.observe(document.body, { childList: true, subtree: true, characterData: true });
 applyI18n();
 
 let S = null, projectId = null, tab = 'design', docPath = 'brief.md', docDirty = false, figmaEmbedUrl = '__reset__', lastAutoRefresh = 0, wasRunning = false, docView = 'wysiwyg', mentionIdx = 0, mentionItems = [], openAgent = null, usageLoading = false;
@@ -966,7 +974,7 @@ function render() {
   chat.innerHTML = msgs.map((m) => {
     const who = m.role === 'user' ? (S.userName || 'You') : m.role === 'agent' ? agentLabel(m.agent) : '시스템';
     const time = m.ts ? new Date(m.ts).toLocaleTimeString(LOCALE(), { hour: 'numeric', minute: '2-digit' }) : '';
-    const cls = m.role === 'agent' ? `agent a-${m.agent}` : m.role;
+    const cls = m.role === 'agent' ? `agent a-${AGENT_LABEL[m.agent] || m.agent === 'mistral' ? m.agent : 'unknown'}` : (['user', 'system'].includes(m.role) ? m.role : 'system');
     return `<div class="msg ${cls}"><div class="who">${esc(who)}</div><div class="bubbleRow"><div class="body">${mdLite(m.text)}</div><time>${time}</time></div></div>`;
   }).join('');
   chat.scrollTop = nearBottom ? chat.scrollHeight : prevTop;
@@ -1010,7 +1018,8 @@ function render() {
     refresh();
   });
   document.querySelectorAll('[data-changes]').forEach((b) => b.onclick = async () => {
-    const note = promptT('수정 요청 내용을 적어 주세요. 담당 에이전트가 다시 실행됩니다.') || '';
+    const note = promptT('수정 요청 내용을 적어 주세요. 담당 에이전트가 다시 실행됩니다.');
+    if (note === null) return; // 취소하면 전송하지 않는다
     try { await api('POST', `/api/tasks/${b.dataset.changes}/review`, { action: 'changes', note }); toast('수정 요청을 보내 담당 에이전트를 다시 실행했습니다.'); }
     catch (e) { toast(e.message); }
     refresh();
@@ -1191,7 +1200,7 @@ async function loadDocList() {
     if (!files.includes(docPath)) docPath = files[0] || 'brief.md';
     await loadDoc();
   } catch (e) { if (req === docListReq) toast(e.message); }
-  finally { if (req === docListReq) setDocLoading(false); }
+  finally { setDocLoading(false); } // 오래된 요청도 자기 몫은 반드시 풀어야 잠금이 새지 않는다
 }
 async function loadDoc() {
   const req = ++docReq; const pid = projectId; const path = docPath;
@@ -1206,7 +1215,7 @@ async function loadDoc() {
     $('#docBanner').style.display = 'none';
     buildToc(); updateDocState();
   } catch (e) { if (req === docReq) toast(e.message); }
-  finally { if (req === docReq) setDocLoading(false); }
+  finally { setDocLoading(false); }
 }
 function updateDocState() {
   $('#docState').textContent = docDirty ? '수정 중…' : '저장됨';
