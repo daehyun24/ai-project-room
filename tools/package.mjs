@@ -2,7 +2,7 @@
 // 사용법: node tools/package.mjs [--runtime <runtime 폴더>] [--out <출력 폴더>]
 //   --runtime: node.exe와 LICENSE-node.txt가 든 폴더 (Windows 패키지용).
 //              없으면 runtime 없이 만든다 (소스 실행용).
-// 출력: ai-paneldesk-v17-en.zip / ai-paneldesk-v17-ko.zip
+// 출력: ai-paneldesk-v18-en.zip / ai-paneldesk-v18-ko.zip
 //       내부 폴더는 ai-project-room-local/ (기존 업데이트 방식 유지),
 //       차이는 default-lang.json 하나뿐이다.
 import fs from 'node:fs';
@@ -15,7 +15,7 @@ const args = process.argv.slice(2);
 const opt = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : ''; };
 const runtimeDir = opt('--runtime');
 const outDir = opt('--out') || path.join(ROOT, 'dist');
-const VERSION = 'v17';
+const VERSION = 'v18';
 const FOLDER = 'ai-project-room-local';
 
 const FILES = [
