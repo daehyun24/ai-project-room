@@ -1,5 +1,11 @@
 # AI Paneldesk
 
+<h2>Demo</h2>
+
+https://github.com/user-attachments/assets/4ed3122c-f181-4bdd-a4d4-52d7172f49ca
+
+
+
 Four AI panelists at one desk: ChatGPT, Gemini, Claude, and Grok work in
 parallel through their own subscription CLIs, review each other's output,
 and wait for your approval.
