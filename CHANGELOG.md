@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.1.3 (package v20) — 2026-12-25
+
+- Changing a task's status no longer also fires a duplicate request
+  that fails with a 404 error toast.
+- Tasks from older backups or trash restores that were assigned to
+  Mistral are converted to Claude on import/restore instead of
+  getting stuck in "in progress" when run.
+- Pressing Enter while composing Korean (IME) text in chat and other
+  inputs no longer sends or submits early.
+- English mode: remaining untranslated server errors, CLI/Figma
+  connect chips, and card-back labels are now translated; the Docs
+  tab no longer reads "Doc".
+- Creating a project whose name collides (case-insensitively) with an
+  existing folder on disk now picks a suffixed slug instead of
+  reusing that folder.
+
 ## 1.1.2 (package v19) — 2026-12-25
 
 - Fixed English mode freezing the browser tab in an infinite
