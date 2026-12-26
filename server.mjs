@@ -17,8 +17,8 @@ const DATA = process.env.AI_PROJECT_ROOM_DATA || path.join(ROOT, 'data');
 const PORT = Number(process.env.AI_PROJECT_ROOM_PORT || 8340);
 const HOST = '127.0.0.1';
 const SERVER_STARTED_AT = Date.now();
-const APP_VERSION = '1.2.0';
-const PACKAGE_VERSION = 'v22';
+const APP_VERSION = '1.2.1';
+const PACKAGE_VERSION = 'v23';
 // 패키지별 기본 언어: default-lang.json({"lang":"ko"|"en"}) 또는 환경변수.
 // EN/KO 패키지는 이 파일 하나만 다르다. 사용자가 ☰ 메뉴에서 언어를 바꾸면
 // 그 선택(localStorage + state.lang)이 우선하고 기억된다.
@@ -545,12 +545,33 @@ function stripReviewVerdict(text) {
   return String(text || '').replace(/^\s*\[(?:검수 판정|Review verdict)\].*$/gim, '').replace(/\n{3,}/g, '\n\n').trim();
 }
 // 수정 필요 판정 후 담당 재실행. 담당이 바쁘면 execute가 큐에 넣고, 꺼져 있으면 켜질 때까지 다시 시도한다.
+function changesWork(task, fields) {
+  return ['assignee', 'reviewer', 'kind', 'desc', 'title', 'timeoutMin'].some(key => {
+    if (fields[key] === undefined) return false;
+    if (key === 'timeoutMin') return Number(fields[key]) !== (task.timeoutMin || 0);
+    const value = key === 'title' ? String(fields[key]).trim() : fields[key];
+    return value !== (task[key] ?? '');
+  });
+}
+function hasReviewer(task) {
+  return Object.hasOwn(AGENTS, task.reviewer) && task.reviewer !== task.assignee;
+}
+function resetChangedRoles(task, owner, reviewer) {
+  if (owner === task.assignee && reviewer === task.reviewer) return false;
+  task.reviewSeq = (task.reviewSeq || 0) + 1;
+  if (task.status === '검수') {
+    task.review = '';
+    task.reviewRounds = task.reviewVerdictRetry = 0;
+  }
+  return true;
+}
+
 function scheduleRevision(p, task, feedback, attempt = 0, seq) {
   if (attempt === 0) seq = task.reviewSeq = (task.reviewSeq || 0) + 1;
   setTimeout(() => {
     if (!state.projects.some((x) => x.id === p.id) || !state.tasks.some((x) => x.id === task.id)) return;
     if (task.reviewSeq !== seq) return; // 상태 변경 등으로 무효화된 예약
-    if (task.status !== '검수') return;
+    if (task.status !== '검수' || !hasReviewer(task)) return;
     if (agentEnabled(task.assignee)) {
       task.status = '진행 중'; task.updatedAt = now(); save();
       execute(task.assignee, p, task, t(
@@ -596,7 +617,7 @@ function resolveReview(p, task, verdict, summary, feedback) {
 }
 // 이미 검수 결과가 있는 작업(재시작·가져오기·복원)은 저장된 판정으로 바로 처리한다.
 function resolveExistingReview(p, task) {
-  if (!task.reviewer || task.reviewer === task.assignee) return false;
+  if (!hasReviewer(task)) return false;
   const waiting = !task.review || /^(검수 대기 중|검수자 실행 불가|Awaiting review|Reviewer cannot run)/.test(String(task.review));
   const verdict = waiting ? '' : parseReviewVerdict(task.review);
   if (verdict) { resolveReview(p, task, verdict, task.review, task.review); return true; }
@@ -609,7 +630,7 @@ function scheduleReview(p, task, attempt = 0, seq) {
   setTimeout(() => {
     if (!state.projects.some((x) => x.id === p.id) || !state.tasks.some((x) => x.id === task.id)) return;
     if (task.reviewSeq !== seq) return; // 상태 변경 등으로 무효화된 검수 예약
-    if (task.status !== '검수') return;
+    if (task.status !== '검수' || !hasReviewer(task)) return;
     if (agentEnabled(task.reviewer) && !running.has(task.reviewer)) {
       execute(task.reviewer, p, task, t(`작업 "${task.title}" 검수. 담당 결과 요약: ${task.result}`, `Review task "${task.title}". Owner result summary: ${task.result}`), null, 'review');
     } else if (attempt < 120) {
@@ -777,6 +798,10 @@ function parseTaskCreations(p, creatorId, text) {
         fail('실행 중이거나 실행 대기 중이라 상태를 바꾸지 않았습니다', 'it is running or queued, so its status was not changed'); continue;
       }
     }
+    if (isTaskBusy(task.id) && changesWork(task, { title: newTitle, assignee: newOwner, reviewer: newReviewer, kind: newKind, desc: descRaw })) {
+      fail('실행 중이거나 대기열에 있어 수정하지 않았습니다', 'it is running or queued, so nothing was changed'); continue;
+    }
+    const oldOwner = task.assignee, oldReviewer = task.reviewer;
     if (newTitle !== undefined && newTitle !== task.title) { changes.push(t(`제목 '${task.title}' → '${newTitle}'`, `title '${task.title}' → '${newTitle}'`)); task.title = newTitle; }
     if (newOwner !== undefined && newOwner !== task.assignee) { changes.push(t(`담당 ${AGENTS[task.assignee]?.name || task.assignee} → ${AGENTS[newOwner].name}`, `owner ${AGENTS[task.assignee]?.name || task.assignee} → ${AGENTS[newOwner].name}`)); task.assignee = newOwner; }
     if (newReviewer !== undefined && newReviewer !== (task.reviewer || '')) {
@@ -785,6 +810,7 @@ function parseTaskCreations(p, creatorId, text) {
       task.reviewer = newReviewer;
     }
     if (task.reviewer && task.reviewer === task.assignee) { task.reviewer = ''; changes.push(t('검수자 해제(담당과 같음)', 'reviewer cleared (same as owner)')); }
+    if (resetChangedRoles(task, oldOwner, oldReviewer) && task.status === '검수') reviewStarts.push(task);
     if (newKind !== undefined && newKind !== task.kind) { changes.push(t(`종류 ${task.kind} → ${newKind}`, `kind ${task.kind} → ${newKind}`)); task.kind = newKind; }
     if (descRaw !== undefined && String(descRaw).slice(0, 4000) !== (task.desc || '')) { changes.push(t('설명', 'description')); task.desc = String(descRaw).slice(0, 4000); }
     if (newStatus !== undefined && newStatus !== task.status) {
@@ -799,7 +825,7 @@ function parseTaskCreations(p, creatorId, text) {
     edited.push({ task, changes });
   }
   if (created.length || edited.length) save();
-  for (const task of reviewStarts) resolveExistingReview(p, task);
+  for (const task of new Set(reviewStarts)) if (task.status === '검수') resolveExistingReview(p, task);
   return { text: kept.join('\n').replace(/\n{3,}/g, '\n\n').trim(), created, skipped, edited, editFailed };
 }
 // 에이전트 답변 속 [[reply: m3]] 줄을 서버가 적용한다. 옛 [[react: ...]] 줄은 지우기만 한다(공감 기능 제거).
@@ -849,7 +875,7 @@ async function execute(agentId, p, task, instruction, historySnapshot, mode, opt
   }
   if (!agentEnabled(agentId)) {
     addMessage(p.id, 'system', '', t(`${AGENTS[agentId].name}은(는) 꺼져 있어 실행하지 않았습니다. 에이전트 카드를 눌러 다시 켤 수 있습니다.`, `${AGENTS[agentId].name} is off, so it did not run. Click the agent card to turn it back on.`));
-    if (task) { task.status = mode === 'review' ? '검수' : '대기'; task.updatedAt = now(); save(); }
+    if (task) { delete task.queued; task.status = mode === 'review' ? '검수' : '대기'; task.updatedAt = now(); save(); }
     return;
   }
   if (running.has(agentId)) {
@@ -1038,7 +1064,7 @@ async function execute(agentId, p, task, instruction, historySnapshot, mode, opt
     const next = q.shift();
     if (q.length) execQueue.set(agentId, q); else execQueue.delete(agentId);
     if (next && state.projects.some((x) => x.id === next.p.id) && (!next.task || state.tasks.some((x) => x.id === next.task.id))) {
-      setTimeout(() => execute(agentId, next.p, next.task, next.instruction, next.historySnapshot, next.mode, next.opts), 0);
+      queueMicrotask(() => execute(agentId, next.p, next.task, next.instruction, next.historySnapshot, next.mode, next.opts));
     } else if (next?.task?.queued) { delete next.task.queued; save(); }
   }
 }
@@ -1306,6 +1332,23 @@ function parseZip(buf) {
   }
   return entries;
 }
+function restoreMessages(projectId, messages, fromTrash = false) {
+  if (!Array.isArray(messages)) return 0;
+  const rows = messages.slice(-500).filter(x => x && typeof x.text === 'string')
+    .map(x => ({ source: x, newId: id() }));
+  const ids = new Map(rows.map(({ source, newId }) => [source.id, newId]));
+  for (const { source: x, newId } of rows) {
+    const replyTo = sanitizeReplyTo(x.replyTo);
+    // 원본이 보존 범위 밖이면 인용문만 남긴다.
+    if (replyTo) replyTo.id = ids.get(replyTo.id) || '';
+    state.messages.push({ ...(fromTrash ? x : {}), id: newId, projectId,
+      role: ['user', 'agent', 'system'].includes(x.role) ? x.role : 'system',
+      agent: sanitizeAgent(x.agent), text: x.text.slice(0, 20000), ts: x.ts || now(),
+      reactions: sanitizeReactions(x.reactions), replyTo });
+  }
+  return rows.length;
+}
+
 function importBackup(buf) {
   const entries = parseZip(buf);
   let meta = null;
@@ -1339,7 +1382,7 @@ function importBackup(buf) {
     fs.mkdirSync(path.dirname(dest), { recursive: true });
     fs.writeFileSync(dest, e.data);
   }
-  let taskCount = 0, msgCount = 0;
+  let taskCount = 0;
   if (meta && Array.isArray(meta.tasks)) {
     for (const x of meta.tasks.slice(0, 1000)) {
       if (!x || typeof x.title !== 'string') continue;
@@ -1356,13 +1399,7 @@ function importBackup(buf) {
       taskCount++;
     }
   }
-  if (meta && Array.isArray(meta.messages)) {
-    for (const x of meta.messages.slice(-500)) {
-      if (!x || typeof x.text !== 'string') continue;
-      state.messages.push({ id: id(), projectId: proj.id, role: ['user', 'agent', 'system'].includes(x.role) ? x.role : 'system', agent: sanitizeAgent(x.agent), text: x.text.slice(0, 20000), ts: x.ts || now(), reactions: sanitizeReactions(x.reactions), replyTo: sanitizeReplyTo(x.replyTo) });
-      msgCount++;
-    }
-  }
+  const msgCount = restoreMessages(proj.id, meta?.messages);
   for (const task of state.tasks.filter((x) => x.projectId === proj.id && x.status === '검수')) resolveExistingReview(proj, task);
   addMessage(proj.id, 'system', '', t(`백업에서 프로젝트 '${name}'을(를) 가져왔습니다. (작업 ${taskCount}개, 대화 ${msgCount}개)`, `Imported project '${name}' from backup. (${taskCount} tasks, ${msgCount} messages)`));
   save();
@@ -1419,6 +1456,8 @@ function pruneEmptyDirs(from, stopAt) {
 
 // ---------- HTTP ----------
 const SERVER_EN = {
+  '담당 AI가 꺼져 있습니다. 먼저 켜 주세요.': 'The assigned AI is off. Enable it first.',
+  '실행 중이거나 대기열에 있는 작업은 수정할 수 없습니다.': 'Cannot edit a running or queued task.',
   '허용되지 않은 호스트입니다.': 'Host not allowed.', '허용되지 않은 출처입니다.': 'Origin not allowed.',
   '인증이 필요합니다. 페이지를 새로고침해 주세요.': 'Authentication required. Please reload the page.',
   '없는 프로젝트입니다.': 'Project not found.', '휴지통에서 항목을 찾지 못했습니다.': 'Item not found in trash.',
@@ -1838,12 +1877,7 @@ const server = http.createServer(async (req, res) => {
             assignee: normalizeAssignee(x.assignee), reviewer: normalizeReviewer(x.reviewer),
             queued: undefined, reviewSeq: undefined, updatedAt: now() });
         }
-        if (Array.isArray(meta?.messages)) for (const x of meta.messages) {
-          if (!x || typeof x !== 'object' || typeof x.text !== 'string') continue;
-          state.messages.push({ ...x, id: id(), projectId: proj.id, text: x.text.slice(0, 20000),
-            role: ['user', 'agent', 'system'].includes(x.role) ? x.role : 'system', agent: sanitizeAgent(x.agent),
-            reactions: sanitizeReactions(x.reactions), replyTo: sanitizeReplyTo(x.replyTo) });
-        }
+        restoreMessages(proj.id, meta?.messages, true);
         save();
         for (const task of state.tasks.filter((x) => x.projectId === proj.id && x.status === '검수')) resolveExistingReview(proj, task);
       }
@@ -2169,6 +2203,9 @@ const server = http.createServer(async (req, res) => {
       const t = findTask(m[1]);
       if (!t) return send(req, res, 404, { error: '작업을 찾지 못했습니다.' });
       const b = await readBody(req);
+      if (isTaskBusy(t.id) && changesWork(t, b)) {
+        return send(req, res, 409, { error: '실행 중이거나 대기열에 있는 작업은 수정할 수 없습니다.' });
+      }
       if (STATUSES.includes(b.status) && b.status !== t.status
         && [...running.values()].some((e) => e.taskId === t.id)) {
         return send(req, res, 409, { error: '실행 중인 작업은 상태를 바꿀 수 없습니다. 끝나거나 취소한 뒤 바꿔 주세요.' });
@@ -2178,7 +2215,9 @@ const server = http.createServer(async (req, res) => {
       if (typeof b.title === 'string' && b.title.trim() && state.tasks.some((x) => x.id !== t.id && x.projectId === t.projectId && x.title.trim().toLowerCase() === b.title.trim().toLowerCase())) {
         return send(req, res, 409, { error: '같은 제목의 작업 카드가 이미 있습니다.' });
       }
-      if (STATUSES.includes(b.status) && b.status !== t.status) {
+      const oldOwner = t.assignee, oldReviewer = t.reviewer;
+      const statusChanged = STATUSES.includes(b.status) && b.status !== t.status;
+      if (statusChanged) {
         // 큐 대기 중 수동으로 상태를 바꾸면 대기 실행을 취소하고 검수 예약도 무효화한다.
         removeQueued(t.id);
         t.reviewSeq = (t.reviewSeq || 0) + 1;
@@ -2188,13 +2227,14 @@ const server = http.createServer(async (req, res) => {
       if (AGENTS[b.assignee]) t.assignee = b.assignee;
       if (b.reviewer === '' || AGENTS[b.reviewer]) t.reviewer = b.reviewer;
       if (t.reviewer && t.reviewer === t.assignee) t.reviewer = '';
+      const rolesChanged = resetChangedRoles(t, oldOwner, oldReviewer);
       if (['design', 'doc', 'review', 'research'].includes(b.kind)) t.kind = b.kind;
       if ([0, 5, 10, 15, 20, 30, 60].includes(Number(b.timeoutMin)) && b.timeoutMin !== undefined) t.timeoutMin = Number(b.timeoutMin);
       if (typeof b.title === 'string' && b.title.trim()) t.title = b.title.trim();
       if (typeof b.desc === 'string') t.desc = b.desc;
       t.updatedAt = now(); save();
       // 수동으로 검수 상태로 옮기면 검수자가 바로 검수하고 판정까지 처리한다.
-      if (b.status === '검수' && t.status === '검수') {
+      if ((statusChanged || rolesChanged) && t.status === '검수') {
         const proj = findProject(t.projectId);
         if (proj) resolveExistingReview(proj, t);
       }
@@ -2206,6 +2246,8 @@ const server = http.createServer(async (req, res) => {
       const p = findProject(t.projectId);
       if (!p) return send(req, res, 404, { error: '없는 프로젝트입니다.' });
       if (isTaskBusy(t.id)) return send(req, res, 409, { error: '이미 실행 중이거나 실행 대기 중인 작업입니다.' });
+      if (!agentEnabled(t.assignee)) return send(req, res, 409, { error: '담당 AI가 꺼져 있습니다. 먼저 켜 주세요.' });
+      t.reviewSeq = (t.reviewSeq || 0) + 1;
       t.reviewRounds = 0; t.reviewVerdictRetry = 0; save();
       execute(t.assignee, p, t, ''); // 비동기 실행, 화면은 폴링으로 상태 확인
       return send(req, res, 202, { ok: true, agent: t.assignee });

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.1 (package v23) — 2026-12-27
+
+- Cancel pending reviews and revisions when the reviewer changes or is removed.
+- Protect running and queued tasks from edits through both cards and chat commands.
+- Restore reply links when importing backups or recovering projects from trash.
+- Reject runs for disabled agents and clear stale queue indicators.
+
 ## 1.2.0 (package v22) — 2026-12-26
 
 - English-default (`-en`) and Korean-default (`-ko`) packages are

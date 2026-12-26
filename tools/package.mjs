@@ -2,7 +2,7 @@
 // 사용법: node tools/package.mjs [--runtime <runtime 폴더>] [--out <출력 폴더>]
 //   --runtime: node.exe와 LICENSE-node.txt가 든 폴더 (Windows 패키지용).
 //              없으면 runtime 없이 만든다 (소스 실행용).
-// 출력: ai-paneldesk-v22-en.zip, ai-paneldesk-v22-ko.zip (내부 폴더는 ai-project-room-local/)
+// 출력: ai-paneldesk-v23-en.zip, ai-paneldesk-v23-ko.zip (내부 폴더는 ai-project-room-local/)
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
@@ -13,7 +13,7 @@ const args = process.argv.slice(2);
 const opt = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : ''; };
 const runtimeDir = opt('--runtime');
 const outDir = opt('--out') || path.join(ROOT, 'dist');
-const VERSION = 'v22';
+const VERSION = 'v23';
 const FOLDER = 'ai-project-room-local';
 
 const FILES = [

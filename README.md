@@ -6,7 +6,7 @@ and wait for your approval.
 
 [한국어 README](README.ko.md)
 
-**Version 1.2.0** (package v22) · See [CHANGELOG.md](CHANGELOG.md).
+**Version 1.2.1** (package v23) · See [CHANGELOG.md](CHANGELOG.md).
 
 AI Paneldesk is a local-only workspace for running projects with multiple
 AI models. Task board on the left, documents and Figma design in the
