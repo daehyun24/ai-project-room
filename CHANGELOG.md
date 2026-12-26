@@ -1,5 +1,218 @@
 # Changelog
 
+## 1.2.0 (package v22) — 2026-12-26
+
+- English-default (`-en`) and Korean-default (`-ko`) packages are
+  separate downloads again; they differ only in `default-lang.json`,
+  which sets the first-run UI, seed project, and agent language.
+  Switching language in the ☰ menu is remembered and does not
+  rewrite existing data.
+
+- Agents can reply too, including to the user's messages. Recent
+  chat messages are tagged `[m1]`, `[m2]`, … in the agent
+  prompt; a `[[reply: m3]]` line quotes that message in the
+  agent's reply (bare `[[reply]]` targets the message that
+  triggered the run). The line is stripped from chat, examples
+  in code blocks/quotes do not run, and agents cannot quote
+  their own or system messages.
+
+- New chat messages sent while an agent is working are now delivered
+  live instead of being dropped with an "already running" notice.
+  Headless CLIs fix their prompt at spawn, so the server appends the
+  message to a per-agent live-delivery file in the project folder and
+  the prompt tells the agent to re-check it before each major step
+  and before its final answer, with newer messages overriding
+  earlier instructions. The agent confirms incorporation with a
+  stripped `[[steering-ack: N]]` line; anything unconfirmed is
+  automatically run as a priority follow-up the moment the current
+  run finishes, so a mid-run correction is never lost. A toast
+  confirms live delivery (or queueing when the agent is busy in
+  another project, which now queues instead of dropping). Queued
+  chat/chain runs also refresh their history snapshot when they
+  start instead of using the stale snapshot from queueing time.
+
+- Chat messages can now be replied to. **Reply** under an
+  agent's message quotes it above the input (cancel with × or
+  Esc); it goes to that agent only even without a mention, the
+  quote shows above the sent bubble, and clicking it jumps to
+  (and highlights) the original. The user's own messages have
+  no Reply button. Replies are stored with the message, survive
+  backup export/import and trash restore, and agents see them
+  in the chat history and in the reply instruction. (The ✓/♥
+  reaction buttons added earlier in this cycle were removed
+  again; old reaction data is kept in state but no longer
+  shown or applied.) Chat spacing was tightened: the Reply
+  button sits closer under the bubble and the vertical gap
+  between messages is smaller.
+
+- The Web (HTML) tab's **Open in new tab** link now uses the
+  same glass button design as the Design tab's
+  **Open in Figma** button instead of a plain text link.
+
+- The Web (HTML) tab can now zoom the website: **− / % / +**
+  buttons in the toolbar scale the preview from 25% to 300%
+  (click the percentage to return to 100%, or use Ctrl+ +/−/0
+  with focus outside the preview). The zoom level is remembered
+  and kept across auto-refreshes and file/dev-server switches.
+
+- Agents no longer fail with permission "auto-denied" errors (e.g.
+  Gemini's "a tool required the \"command\" permission …
+  auto-denied" with no output). Headless runs cannot show an approval
+  window, so all four agents now run with per-run automatic tool
+  approval: Gemini `--dangerously-skip-permissions`, Claude
+  `bypassPermissions` (previously `acceptEdits`, which auto-denied
+  shell commands, web lookups and non-Figma MCP tools), Grok
+  `--always-approve` (already), and ChatGPT approval mode for every
+  registered MCP server instead of only Figma, plus network access
+  inside its workspace-write sandbox so install/download commands
+  work. Explicit deny rules in the user's CLI settings still apply,
+  and a remaining permission denial now shows a clear explanation
+  instead of the raw CLI output. Agent prompts allow shell commands
+  inside the project folder for all four agents.
+
+- Opening a project now starts the chat scrolled to the latest
+  message at the bottom, including after a server restart or
+  returning from Home, instead of leaving it at the top. While
+  scrolled up reading, new messages still keep your position.
+
+- System notices (toasts) moved from the bottom corner to the
+  center of the top header row, on the same line as the project
+  name, so they no longer cover the board/chat corner. They do
+  not block clicks, long notices wrap within the header width,
+  and a new notice resets the hide timer instead of being cut
+  short by the previous one.
+
+- `brief.md` is now an ordinary document: it can be deleted (to
+  Trash) or renamed like any other document, and deleting it does
+  not recreate it — it is only seeded when a project is created.
+  Having no documents at all is fine: the Docs tab shows
+  "No documents", locks the editor, and autosave cannot resurrect
+  a deleted document; agents are told there is no brief and work
+  without it. Rules and record files stay protected. Header
+  search no longer returns `brief.md` twice.
+
+- Agents can now edit existing task cards, not just create them:
+  `[[task-edit: Existing title | title: ... | owner: ... |
+  reviewer: ... | kind: ... | status: ... | desc: ...]]` in a
+  reply changes only the fields given (`reviewer: none` clears
+  the reviewer). Cards are identified by their exact current
+  title; ambiguous or unknown titles, unknown owners/reviewers/
+  kinds/statuses, and title collisions change nothing and are
+  reported in chat. Editing does not run the card, except moving
+  it to Review starts a review; a running or queued card's
+  status cannot be changed. Creation and editing share the
+  five-lines-per-reply cap.
+
+- The task-card **Duplicate** button and its API are gone. In its
+  place, an **Edit** button on the same row as Delete opens an
+  editor for title, description, kind, owner, and reviewer
+  (status stays on the card). Renaming a card to a title another
+  card already has is rejected, so agents can always identify
+  cards by title.
+
+- New **Web (HTML)** tab between Docs and Rules: websites agents
+  build show live in the center. HTML files such as `index.html`
+  in the project folder are picked up automatically (root
+  `index.html` first), served from the project folder, and the
+  preview auto-refreshes whenever web files change; another HTML
+  file can be picked from the dropdown. A dev-server URL (e.g.
+  `http://localhost:5173`) can be connected instead and is
+  remembered per project. Agents are told to use relative asset
+  paths and to report the dev-server URL when a build is needed.
+  Tab shortcuts are now Ctrl+1–5. Follow-up fixes after a live
+  build simulation: the preview runs on the opposite loopback
+  host with `allow-same-origin`, so localStorage, relative JSON
+  fetches, ES modules, and SPA history routing work while the
+  previewed site still cannot reach the Paneldesk page itself;
+  absolute asset paths (`/style.css`, `/assets/...`) are
+  rewritten to the project folder; folder links redirect to a
+  trailing slash; SPA routes fall back to the nearest
+  `index.html`; document edits no longer trigger a preview
+  reload; reloads wait for writes to settle and keep the page
+  and scroll position being viewed; media seeking (Range) is
+  supported; a dev-server address without a scheme
+  (`localhost:5173`) connects too. The empty-state message no
+  longer overlaps itself (it was laid out as a flex row).
+
+- Agents can now create task-board cards themselves: when asked to
+  plan or break work into tasks (or a concrete follow-up is clearly
+  needed), an agent adds cards to the board in To do with an owner,
+  reviewer, kind, and description (`[[task: ...]]` in its reply,
+  stripped from chat, at most five per reply). Cards are not run
+  automatically, and titles already on the board are not duplicated;
+  the current board is included in each agent prompt. Card backs no
+  longer stretch the card: the back matches the front height and
+  long result/review content scrolls inside it.
+
+- Task cards decluttered: the kind/status/owner/reviewer chips are
+  replaced by one quiet owner → reviewer line (elapsed/queued shows
+  only while running), edit/delete are borderless, descriptions
+  clamp to two lines, and the review box on the card back is neutral
+  instead of pink.
+
+- Task review no longer asks you to choose: the reviewer decides on
+  its own. A pass moves the task straight to Done; needs-changes
+  automatically re-runs the owner with the review feedback and reviews
+  again (up to 3 automatic revisions, then the task stays in Review).
+  The **Approve** / **Request changes** card buttons and their API are
+  gone. Tasks already sitting in Review are resolved from their stored
+  verdict on restart/import/restore, and moving a task to Review
+  manually starts a fresh review.
+
+- Task board now lists In progress, Review, To do, then Done, newest
+  first within each status. The approval box is reorganized with a
+  pending/approved summary and sections, newest pending items first.
+
+- Language switching moved from the header EN / 한국어 button into
+  the ☰ menu (**Switch language**); the header button is gone.
+
+- Agents can now submit items for your approval, like a sign-off
+  desk: when a concrete proposal only needs your approval to
+  proceed, the agent puts `[[approve: ...]]` in its reply and the
+  server adds it, phrased as a yes/no question ("May I …?"),
+  to the approval box under the approval icon button
+  at the right of the Design/Docs/Rules/Records tabs, one item per
+  line. The icon stays muted when nothing is waiting and turns amber
+  with a badge when items await approval. Approvals are per project
+  and never shared across projects (badge counts items awaiting
+  approval in the current project; no jump-to-project button), and
+  each item can be deleted individually with its × button. Pressing **Approve** stamps
+  the item, logs it in Decisions, and re-runs the submitting agent
+  so it knows and continues (queued if busy; if off, the approval
+  status is in its next prompt). Questions needing an answer are
+  asked in chat, not submitted. The approval box uses the same
+  card/bubble styling as the task board and chat, on the same dark
+  panel background as the rest of the app, and leaves no system
+  message in chat; old notification system messages are dropped on
+  load.
+
+- Removed the project picker and new-project box from the top-left of
+  the project screen; switching and creating projects happens on Home.
+
+- The agent panel can now be collapsed: **Collapse** next to the Agents
+  heading shrinks the card list to a one-line status strip so the chat
+  area gets taller. Expand (or click the strip) to reopen; the state is
+  remembered across reloads.
+
+- Agents now receive the project's document list with current titles
+  (first `# heading`), and ChatGPT/Grok may use shell commands inside
+  the project folder to read files. This fixes agents saying they
+  cannot read an existing document title when asked to change it.
+  Explicit file-rename requests are executed by the server, so agents
+  without shell access can rename document files too.
+- The document picker now shows "Title — path" (the first `# heading`)
+  instead of the file name alone, and refreshes when an agent changes a
+  title, so title edits are visible without renaming the file.
+
+- Agents can talk to each other: a reply that mentions another agent
+  with `@Name` runs that agent, up to 6 follow-up runs per user
+  message. Toggle under ☰ menu → agent-to-agent chat on/off.
+- `@Stop` in chat (or in an agent reply) cancels the running
+  agent-to-agent chain and clears queued chain runs.
+- ChatGPT Figma connection now enables automatic Figma MCP tool
+  approval for headless Codex runs, so Figma tools are no longer
+  blocked waiting for an approval window that cannot appear.
+
 ## 1.1.3 (package v20) — 2026-12-25
 
 - Changing a task's status no longer also fires a duplicate request

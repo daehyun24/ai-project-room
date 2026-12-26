@@ -1,29 +1,20 @@
 # AI Paneldesk
 
-**ChatGPT, Gemini, Claude and Grok work together at one local desk.**
-
-[Download](https://github.com/daehyun24/ai-project-room/releases/latest) | [Demo](#demo) | [Sponsor](https://github.com/sponsors/daehyun24)
-
-<h2>Demo</h2>
-
-https://github.com/user-attachments/assets/4ed3122c-f181-4bdd-a4d4-52d7172f49ca
-
-
-
 Four AI panelists at one desk: ChatGPT, Gemini, Claude, and Grok work in
 parallel through their own subscription CLIs, review each other's output,
 and wait for your approval.
 
 [한국어 README](README.ko.md)
 
-**Version 1.1.3** (package v20) · See [CHANGELOG.md](CHANGELOG.md).
+**Version 1.2.0** (package v22) · See [CHANGELOG.md](CHANGELOG.md).
 
 AI Paneldesk is a local-only workspace for running projects with multiple
 AI models. Task board on the left, documents and Figma design in the
 center, agent chat on the right. The server runs only on your computer
 (127.0.0.1:8340) — no external access, no tunnels. There is no automatic
-chatter: agents work only when you press Run on a task card or mention
-them in chat.
+chatter on their own: agents work when you press Run on a task card or
+mention them in chat, and can then hand off to each other by mention
+(see Chat and mentions).
 
 The four agents use no API keys. Each one calls the subscription CLI you
 are already logged into.
@@ -40,10 +31,10 @@ Claude plan (Pro or above). You don't need all four — switch off the
 agents you don't have.
 
 The UI supports Korean and English, including agent replies, dialogs, and
-the manual. Release packages come in English-default and Korean-default
-builds (`default-lang.json` in the package sets the first-run language);
-the EN / 한국어 button in the header switches anytime and your choice is
-remembered.
+the manual. There are two release packages that differ only in their
+first-run language: `-en` starts in English and `-ko` starts in Korean.
+Switch anytime under the ☰ menu → **Switch language** and your choice
+is remembered.
 
 ## Getting started (Windows package)
 
@@ -87,8 +78,9 @@ node server.mjs
 
 Then open http://127.0.0.1:8340. The in-app CLI install buttons and
 Windows autostart do not apply there; install/sign in to each CLI in your
-own terminal first. Set the default UI language with
-`AI_PANELDESK_DEFAULT_LANG=en node server.mjs` (or `ko`).
+own terminal first. The UI starts in the package's default language
+(English for `-en`, Korean for `-ko`); switch with the
+☰ menu → **Switch language**.
 
 ## Connecting Figma (once per agent)
 
@@ -108,6 +100,13 @@ on this computer needs its own Figma MCP connection, once.
    again reopens only the auth window. Status can be cached for up to a
    minute; refresh after a short wait if it doesn't change.
 
+For ChatGPT (Codex), connecting also enables automatic approval of
+Figma MCP tools (`default_tools_approval_mode = "approve"`), because
+Paneldesk runs Codex headless and no approval window can appear during
+a run. Clicking an already-registered ChatGPT chip adds or fixes this
+setting too. If ChatGPT says Figma tool approval is blocked, click its
+Figma chip once more and retry.
+
 To reconnect from scratch, remove the figma MCP in that CLI first
 (e.g. `codex mcp remove figma`, `claude mcp remove figma`), then click
 the chip again.
@@ -119,7 +118,8 @@ the chip again.
 - The app opens on the home screen. Project cards show the last message,
   progress, and how many tasks await review. Click to enter; rename and
   delete are on the card.
-- Create projects, edit your name, and edit global rules from home.
+- Switch or create projects, edit your name, and edit global rules from
+  home. The project screen has no project picker or create box on the left.
 - The **CLI connect** buttons register each AI: install + login for a
   missing CLI, login window for an installed one.
 - Refreshing inside a project stays in that project. Click the logo to
@@ -128,29 +128,89 @@ the chip again.
 ### Task board
 
 - Add a task and assign an owner and a reviewer. Status flows
-  To do → In progress → Review → Done.
+  To do → In progress → Review → Done. The board lists In progress,
+  Review, To do, then Done, newest first within each status.
 - Pressing Run makes the owner agent actually work in the project
   folder. If the owner is busy, the task queues and starts automatically
   when free. Running or queued tasks cannot be run twice.
 - When finished, the task moves to Review and the reviewer checks it
-  automatically. If the reviewer is busy or off, it retries later.
-- Click a card to flip it and see the result and review summary.
-  **Approve** completes it; **Request changes** with a note re-runs the
-  owner. Both are logged in Decisions automatically.
-- Duplicate, delete, and manual status changes are supported. Changing
-  the status of, or approving, a queued task removes it from the queue.
+  automatically and decides on its own: a pass moves the task straight
+  to Done, and needs-changes automatically re-runs the owner with the
+  review feedback and reviews again (up to 3 automatic revisions; if it
+  still needs changes it stays in Review). You never choose
+  approve/request-changes in between. If the reviewer is busy or off,
+  it retries later.
+- Agents can create and edit task cards too: ask one to plan or
+  break work into tasks and it adds cards to the board in To do,
+  with an owner and reviewer (`[[task: ...]]` in its reply,
+  stripped from chat). Cards are not run automatically, and cards
+  already on the board are not duplicated. An agent can also edit
+  an existing card by its current title (`[[task-edit: ...]]`):
+  title, description, owner, reviewer, kind, and status change
+  only where specified; moving a card to Review starts a review,
+  and a running or queued card's status cannot be changed.
+- Cards show just one owner → reviewer line (no kind/status chips).
+  Click a card to flip it and see the result and review summary;
+  long content scrolls inside the card back without stretching
+  the card.
+- The card's **Edit** button (same row as Delete) changes title,
+  description, kind, owner, and reviewer. Delete and manual status
+  changes are supported. Changing
+  the status of a queued task removes it from the queue; moving a task
+  to Review manually starts a fresh review.
 
 ### Chat and mentions
 
+- Opening a project (including after a server restart) starts the
+  chat scrolled to the latest message at the bottom. While you are
+  scrolled up reading, new messages keep your position.
 - A message with no mention broadcasts to every enabled agent. They
   answer simultaneously, each seeing only the history before its own
   reply.
+- Sending a new chat message while an agent is working delivers it
+  live (a toast confirms delivery): the agent re-checks for new
+  messages at each step and incorporates them mid-run, and anything
+  it did not confirm incorporating is automatically run right after
+  it finishes — no need to wait and resend. If it is busy in another
+  project, the message queues and runs when free.
+- **Reply** under an agent's message quotes it (cancel with the ×
+  above the input or Esc). It goes to that agent only, even
+  without a mention; the quoted original shows above your bubble
+  and clicking it jumps to the original. Your own messages have
+  no Reply button. Agents can reply (quote) too, including to
+  your messages: recent messages are tagged `[m1]`, `[m2]`, …
+  in their prompt, and a `[[reply: m3]]` line in an agent reply
+  is stripped and shown as a quote above its bubble (bare
+  `[[reply]]` quotes the message that triggered the run).
 - `@ChatGPT`, `@Gemini`, `@Claude`, `@Grok` address one agent.
   `@모두` (everyone) also broadcasts. Mentions inside code blocks or
   quotes are treated as examples and not executed.
+- Agents can talk to each other: when a reply mentions another agent
+  with `@Name`, that agent actually runs and the conversation continues,
+  up to 6 follow-up runs per user message. Turn this on or off under
+  ☰ menu → **Turn agent-to-agent chat on/off** (on by default).
+- Send `@Stop` in chat to stop a running agent-to-agent chain: running
+  chain runs are cancelled and queued chain runs are removed. Agents can
+  also mention `@Stop` in a reply to stop the chain. Task-card runs are
+  not stopped.
 - `@Rule` means "edit the project rules (rules.md)"; `@Global` means
   "edit the global rules". Always mention exactly one agent with them,
   e.g. `@Gemini @Rule add a no-casual-speech rule`.
+- Agents can submit items for your approval, like a sign-off desk:
+  when a concrete proposal only needs your approval to proceed, the
+  agent adds it, phrased as a yes/no question ("May I …?",
+  "Should I …?"), to the approval box under the approval icon button
+  at the right of the Design/Docs/Web (HTML)/Rules/Records tabs by itself, one
+  item per line (`[[approve: ...]]` in its reply, stripped from
+  chat, with no system message left in chat). The icon stays muted
+  when nothing is waiting and turns amber with a badge counting
+  items awaiting approval in the current project when there are.
+  Approvals are per project and never shared across projects. Use
+  the × on an item to delete it individually.
+  Pressing **Approve** stamps the item and re-runs the submitting
+  agent so it knows and continues (queued if busy; if it is off, it
+  sees the approval status in its next prompt). Questions needing an
+  answer, information, or an action are asked in chat instead.
 
 ### Docs tab
 
@@ -160,8 +220,42 @@ the chip again.
   edits a document, the screen updates and highlights the change; if you
   are editing, a reload banner appears instead.
 - Create, rename, and delete documents. Deleted documents go to Trash.
+  `brief.md` is an ordinary document: it can be deleted or renamed,
+  is not recreated after deletion, and having no documents at all
+  is fine — the editor just shows "No documents" until you create
+  one.
+- A document title is its first `# heading`, shown in the document
+  picker as "Title — path" and refreshed when an agent changes it.
+  Agents receive the
+  document list with current titles, so "change the document title"
+  edits that heading; explicitly asking to rename the file renames
+  it too (except rules/records).
 - Documents that could be damaged by conversion (images, nested lists)
   open read-only in the editor with a pointer to source view.
+
+### Web (HTML) tab
+
+- Between Docs and Rules. Websites agents build show here live:
+  HTML files such as `index.html` in the project folder are picked
+  up automatically and the preview auto-refreshes whenever files
+  change. Pick another HTML file from the dropdown.
+- Relative paths are safest for CSS/JS/images (absolute paths
+  starting with `/` are rewritten to the project folder).
+  localStorage, relative JSON fetches, ES modules, and SPA
+  navigation work, and auto-refresh keeps the page and scroll
+  position you were viewing. Agents are instructed to build
+  that way.
+- For sites that need a build step or dev server, paste the
+  dev-server URL (e.g. `http://localhost:5173`; `localhost:5173`
+  also works) and click
+  **Connect**. The URL is remembered per project; clear the field
+  and connect again to return to file preview.
+- Zoom the website with the **− / % / +** buttons (25%–300%).
+  Click the percentage to return to 100%; the zoom level is
+  remembered and kept across auto-refreshes. With focus outside
+  the preview, Ctrl+ +/−/0 works too. **Open in new tab**
+  (styled like "Open in Figma") opens the current preview or
+  dev server in a new tab.
 
 ### Design tab
 
@@ -187,6 +281,9 @@ the chip again.
 
 - Click a card to turn an agent on or off. Off agents are excluded from
   broadcasts, mentions, and task runs.
+- **Collapse** next to the Agents heading shrinks the card list to a
+  one-line status strip so the chat area gets taller. **Expand** or
+  clicking the strip reopens it; the collapsed state is remembered.
 - Edit the role text and pick a model per agent. Stronger models use
   more of your subscription allowance.
 - Usage is checked without calling a model. Claude has no local usage
@@ -195,7 +292,7 @@ the chip again.
 ### Menu (☰) and search
 
 - Restart/shutdown server, AI status, refresh usage, Windows autostart
-  on/off, all agents on/off.
+  on/off, all agents on/off, agent-to-agent chat on/off.
 - Project backup: download a zip with the project files, task cards, and
   chat. From home, you pick the project first. **Import project** restores
   a backup zip as a new project.
@@ -204,7 +301,9 @@ the chip again.
 - Keyboard shortcuts, the built-in manual, version & status, and the
   developer's GitHub link.
 - Header search covers chat, tasks, and documents (not rules/records).
-- Shortcuts: Ctrl+1–4 switch tabs, Ctrl+Shift+N new task,
+- System notices (saved, deleted, errors) appear briefly in the center
+  of the top header row, on the same line as the project name.
+- Shortcuts: Ctrl+1–5 switch tabs, Ctrl+Shift+N new task,
   Ctrl+Shift+H home, Ctrl+S save. Combinations the browser reserves may
   be taken by the browser first.
 
@@ -247,7 +346,19 @@ Back up with the menu's project backup, or copy the `data/` folder.
   link and the file allows link viewers.
 - Agent says it can't edit Figma: finish the Figma connection steps
   above and confirm the chip says "Connected". Auth is a separate step
-  after registration.
+  after registration. If ChatGPT says Figma tool approval is blocked,
+  click its Figma chip once more (this enables automatic Figma tool
+  approval for headless runs) and retry.
+- An agent fails with a permission "auto-denied" error (e.g. Gemini's
+  "a tool required the \"command\" permission … auto-denied"): fixed
+  for every agent. Headless runs cannot show an approval window, so
+  Paneldesk runs all four agents with per-run automatic tool approval
+  (Gemini `--dangerously-skip-permissions`, Claude
+  `bypassPermissions`, Grok `--always-approve`; ChatGPT gets approval
+  mode for every registered MCP server, not just Figma, and network
+  access inside its workspace-write sandbox so installs/downloads
+  work). Restart the server and retry; explicit deny rules in your
+  CLI settings still apply.
 - Screen looks outdated: restart the server from the menu, then refresh
   the browser.
 

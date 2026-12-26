@@ -1,10 +1,8 @@
-// EN/KO 패키지 빌드: 같은 코드로 기본 언어만 다른 zip 두 개를 만든다.
+// EN/KO 패키지 빌드: 두 zip은 default-lang.json 하나만 다르다.
 // 사용법: node tools/package.mjs [--runtime <runtime 폴더>] [--out <출력 폴더>]
 //   --runtime: node.exe와 LICENSE-node.txt가 든 폴더 (Windows 패키지용).
 //              없으면 runtime 없이 만든다 (소스 실행용).
-// 출력: ai-paneldesk-v20-en.zip / ai-paneldesk-v20-ko.zip
-//       내부 폴더는 ai-project-room-local/ (기존 업데이트 방식 유지),
-//       차이는 default-lang.json 하나뿐이다.
+// 출력: ai-paneldesk-v22-en.zip, ai-paneldesk-v22-ko.zip (내부 폴더는 ai-project-room-local/)
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
@@ -15,7 +13,7 @@ const args = process.argv.slice(2);
 const opt = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : ''; };
 const runtimeDir = opt('--runtime');
 const outDir = opt('--out') || path.join(ROOT, 'dist');
-const VERSION = 'v20';
+const VERSION = 'v22';
 const FOLDER = 'ai-project-room-local';
 
 const FILES = [
@@ -65,21 +63,28 @@ function makeZip(entries) {
 }
 
 fs.mkdirSync(outDir, { recursive: true });
-for (const lang of ['en', 'ko']) {
-  const entries = FILES.map((f) => ({
-    name: `${FOLDER}/${f}`,
-    data: fs.readFileSync(path.join(ROOT, f)),
-  }));
-  entries.push({
-    name: `${FOLDER}/default-lang.json`,
-    data: Buffer.from(JSON.stringify({ lang }, null, 2) + '\n'),
-  });
-  if (runtimeDir) {
-    for (const f of fs.readdirSync(runtimeDir)) {
-      const full = path.join(runtimeDir, f);
-      if (fs.statSync(full).isFile()) entries.push({ name: `${FOLDER}/runtime/${f}`, data: fs.readFileSync(full) });
-    }
+const baseEntries = FILES.map((f) => ({
+  name: `${FOLDER}/${f}`,
+  data: fs.readFileSync(path.join(ROOT, f)),
+}));
+let runtimeEntries = [];
+if (runtimeDir) {
+  const runtimeFiles = fs.readdirSync(runtimeDir).filter((f) => fs.statSync(path.join(runtimeDir, f)).isFile()).sort();
+  const expected = ['LICENSE-node.txt', 'node.exe'];
+  if (JSON.stringify(runtimeFiles) !== JSON.stringify(expected)) {
+    throw new Error(`runtime folder must contain exactly ${expected.join(', ')}; found: ${runtimeFiles.join(', ') || '(none)'}`);
   }
+  runtimeEntries = runtimeFiles.map((f) => ({
+    name: `${FOLDER}/runtime/${f}`,
+    data: fs.readFileSync(path.join(runtimeDir, f)),
+  }));
+}
+for (const lang of ['en', 'ko']) {
+  const entries = [
+    ...baseEntries,
+    { name: `${FOLDER}/default-lang.json`, data: Buffer.from(JSON.stringify({ lang }, null, 2) + '\n') },
+    ...runtimeEntries,
+  ];
   const out = path.join(outDir, `ai-paneldesk-${VERSION}-${lang}.zip`);
   fs.writeFileSync(out, makeZip(entries));
   console.log(`${out} (${entries.length} files, default lang: ${lang}${runtimeDir ? '' : ', no runtime'})`);
