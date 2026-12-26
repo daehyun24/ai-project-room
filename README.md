@@ -1,5 +1,9 @@
 # AI Paneldesk
 
+**ChatGPT, Gemini, Claude and Grok work together at one local desk.**
+
+[Download](https://github.com/daehyun24/ai-project-room/releases/latest) | [Demo](#demo) | [Sponsor](https://github.com/sponsors/daehyun24)
+
 <h2>Demo</h2>
 
 https://github.com/user-attachments/assets/4ed3122c-f181-4bdd-a4d4-52d7172f49ca
