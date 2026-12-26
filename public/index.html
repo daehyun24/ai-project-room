@@ -78,7 +78,10 @@ button.small{padding:5px 9px;font-size:12px;border-radius:7px}
 .flipInner{position:relative;transition:transform .45s;transform-style:preserve-3d}
 .flip.open .flipInner{transform:rotateY(180deg)}
 .face{backface-visibility:hidden;-webkit-backface-visibility:hidden;margin-bottom:0}
-.face.back{position:absolute;inset:0;overflow:hidden;transform:rotateY(180deg);display:flex;flex-direction:column;background:linear-gradient(160deg,rgba(157,184,255,.09),rgba(255,255,255,.02) 50%,rgba(126,226,184,.05)),#1c2233}
+.face.back{position:absolute;inset:0;transform:rotateY(180deg)}
+.flip.open .face.front{position:absolute;inset:0;pointer-events:none}
+.flip.open .face.back{position:relative;inset:auto;opacity:1;padding:16px 16px 18px 19px;background:#192131;backdrop-filter:none;-webkit-backdrop-filter:none}
+.flip:not(.open) .face.back{pointer-events:none}
 .face.front{position:relative;display:flex;flex-direction:column}
 .face.front .cardBtns.main{margin-top:auto;padding-top:11px;border-top:1px solid rgba(255,255,255,.07)}
 .cardBtns{display:flex;gap:5px;align-items:center;margin-top:10px;flex-wrap:nowrap}.cardBtns select{flex:1 1 52px;min-width:0;background:rgba(10,14,24,.35);border-color:rgba(255,255,255,.12)}.cardBtns button{white-space:nowrap;flex:none;padding:5px 7px;transition:filter .14s,border-color .14s}
@@ -86,9 +89,15 @@ button.small{padding:5px 9px;font-size:12px;border-radius:7px}
 .cardBtns button.danger:hover{color:#ff9db0}
 .cardBtns button.ghost:hover{color:#e8eaf0}.cardBtns button:not(:disabled):hover{filter:brightness(1.12)}
 .cardBtns .spacer{flex:1}
-.card .review{margin-top:9px;padding:10px 11px;border:1px solid rgba(255,255,255,.07);border-left:3px solid #8b6fe8;border-radius:10px;background:rgba(10,14,24,.34);color:#d8deec;font-size:13px;line-height:1.65;white-space:pre-wrap;word-break:break-word;max-height:45%;overflow-y:auto;min-height:0;flex:0 1 auto}
-.face.back .title{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;flex:none}
-.card .result{margin-top:9px;padding:11px 12px;border:1px solid rgba(255,255,255,.07);border-radius:10px;background:rgba(10,14,24,.34);box-shadow:inset 0 1px 0 rgba(255,255,255,.05);color:#e3e8f4;font-size:13.5px;line-height:1.7;white-space:pre-wrap;word-break:break-word;overflow-y:auto;min-height:0;flex:1}
+.face.back .title{font-size:17px;line-height:1.5;color:#fff;overflow-wrap:anywhere}
+.backSection{margin-top:14px;padding-top:13px;border-top:1px solid #384359}
+.backLabel{display:flex;align-items:center;gap:7px;margin-bottom:6px;font-size:13px;font-weight:700;color:#a9cbff}
+.backLabel::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.backSection + .backSection .backLabel{color:#d2bcff}
+.backLabel span{margin-left:auto;color:#b9c5da;font-weight:500}
+.face.back :is(.result,.review){color:#f1f4fa;font-size:15px;line-height:1.75;word-break:keep-all;overflow-wrap:anywhere;white-space:pre-wrap;user-select:text}
+.face.back .result.empty{color:#bdc8db}
+@media(prefers-reduced-motion:reduce){.flipInner{transition:none}}
 button.danger{background:transparent;color:#ff9db0;border:1px solid #4a2b34;font-weight:600}
 button:disabled{opacity:.45;cursor:default}
 button:focus-visible,.tab:focus-visible,a:focus-visible{outline:2px solid #5b8cff;outline-offset:2px}
@@ -1118,8 +1127,14 @@ function render() {
         </div>
         <div class="card task face back">
           <div class="title">${esc(t.title)}</div>
-          <div class="result">${t.result ? esc(t.result) : esc(tr('아직 결과 없음'))}</div>
-          ${t.review ? `<div class="review"><b>${esc(tr(t.reviewer ? `검수 ${agentLabel(t.reviewer)}` : '검수'))}</b><br>${esc(t.review)}</div>` : ''}
+          <div class="backSection">
+            <div class="backLabel">${LANG === 'en' ? 'Result' : '작업 결과'}<span>${esc(agentLabel(t.assignee))}</span></div>
+            <div class="result${t.result ? '' : ' empty'}">${t.result ? esc(t.result) : esc(tr('아직 결과 없음'))}</div>
+          </div>
+          ${t.review ? `<div class="backSection">
+            <div class="backLabel">${LANG === 'en' ? 'Review' : '검수 의견'}<span>${t.reviewer ? esc(agentLabel(t.reviewer)) : ''}</span></div>
+            <div class="review">${esc(t.review)}</div>
+          </div>` : ''}
         </div>
       </div>
     </div>`).join('');
@@ -1204,8 +1219,11 @@ function render() {
     }
     if (e.target.closest('button,select,input,a')) return;
     const id = c.dataset.card;
+    const selection = window.getSelection();
+    if (openCards.has(id) && selection && !selection.isCollapsed && c.contains(selection.anchorNode)) return;
     openCards.has(id) ? openCards.delete(id) : openCards.add(id);
     c.classList.toggle('open', openCards.has(id));
+    if (openCards.has(id)) c.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   });
 
 }
