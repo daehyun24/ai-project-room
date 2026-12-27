@@ -6,6 +6,8 @@
 - Protect running and queued tasks from edits through both cards and chat commands.
 - Restore reply links when importing backups or recovering projects from trash.
 - Reject runs for disabled agents and clear stale queue indicators.
+- Click a task card's long description to expand it inline; flipped cards
+  show full-height result and review sections for readability.
 
 ## 1.2.0 (package v22) — 2026-12-26
 
